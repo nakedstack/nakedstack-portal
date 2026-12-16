@@ -1429,9 +1429,10 @@ hr {
 /* ---- page-editor ---- */
 @charset "UTF-8";
 .page-editor {
+  /* Il contenuto della pagina e centrato in una colonna leggibile */
   width: 100%;
-  max-width: none;
-  margin: 0;
+  max-width: 960px;
+  margin: 0 auto;
   padding: 2.5rem 3rem 8rem;
   min-height: 100vh;
   position: relative;
