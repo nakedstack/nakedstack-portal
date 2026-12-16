@@ -6,8 +6,10 @@
 // ── Editor shell ──────────────────────────────────────────────────────────────
 
 .page-editor {
-  max-width: 960px;
-  margin: 0 auto;
+  // La pagina occupa tutto lo spazio disponibile nel main-content
+  width: 100%;
+  max-width: none;
+  margin: 0;
   padding: 2.5rem 3rem 8rem;
   min-height: 100vh;
   position: relative;

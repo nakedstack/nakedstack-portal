@@ -21,11 +21,12 @@
   transition: transform $transition-speed;
   user-select: none;
 
-  &--closed {
+  // Mobile: sidebar off-canvas, si apre con la classe --open (toggle nell'header)
+  @media (max-width: $bp-mobile) {
     transform: translateX(-100%);
 
-    @media (min-width: $bp-mobile) {
-      transform: none;
+    &--open {
+      transform: translateX(0);
     }
   }
 
@@ -102,6 +103,14 @@
     inset: 0;
     background: rgba(3, 27, 78, 0.3);
     z-index: 99;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity $transition-speed;
+
+    &--visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
   }
 }
 

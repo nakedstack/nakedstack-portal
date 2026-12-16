@@ -8,7 +8,7 @@ import { SidebarResizeHandle } from './SidebarResizeHandle';
 import { Plus, Trash } from '@phosphor-icons/react';
 
 export function Sidebar() {
-  const { sidebarOpen, sidebarWidth } = useNav();
+  const { sidebarOpen, setSidebarOpen, sidebarWidth } = useNav();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { tree, favorites, loading, createPage, updatePage, deletePage, toggleFavorite } = usePagesStore();
@@ -86,7 +86,7 @@ export function Sidebar() {
 
         <SidebarResizeHandle />
       </aside>
-      <div className="sidebar-overlay" onClick={() => {}} aria-hidden />
+      <div className={`sidebar-overlay${sidebarOpen ? ' sidebar-overlay--visible' : ''}`} onClick={() => setSidebarOpen(false)} aria-hidden />
     </>
   );
 }
