@@ -1429,11 +1429,11 @@ hr {
 /* ---- page-editor ---- */
 @charset "UTF-8";
 .page-editor {
-  /* Il contenuto della pagina e centrato in una colonna leggibile */
+  /* Sfondo a piena larghezza; il contenuto resta centrato in una colonna di 960px */
   width: 100%;
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 2.5rem 3rem 8rem;
+  max-width: none;
+  margin: 0;
+  padding: 2.5rem max(3rem, calc((100% - 960px) / 2)) 8rem;
   min-height: 100vh;
   position: relative;
   background: #FFFFFF;
