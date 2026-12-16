@@ -95,6 +95,57 @@
   flex: 1;
 }
 
+// Card (componente dimostrativo del design system)
+.card {
+  background: $bg-card;
+  border: 1px solid $border-color;
+  border-radius: $border-radius-lg;
+  padding: 1.75rem;
+  transition: all $transition-speed;
+  box-shadow: $shadow-sm;
+
+  &:hover {
+    border-color: #CBD5E1;
+    transform: translateY(-2px);
+    box-shadow: $shadow-lg;
+  }
+
+  &__icon {
+    font-size: 2rem;
+    margin-bottom: 0.75rem;
+    color: $do-blue;
+  }
+
+  &__title {
+    font-size: 1.15rem;
+    margin-bottom: 0.5rem;
+    color: $do-navy;
+    font-weight: 700;
+  }
+
+  &__desc {
+    font-size: 0.9rem;
+    color: $text-secondary;
+    line-height: 1.65;
+  }
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 1rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: $do-blue;
+    transition: gap $transition-speed;
+
+    &:hover {
+      gap: 0.6rem;
+      text-decoration: none;
+    }
+  }
+}
+
 // Component demo
 .ds-demo {
   background: $bg-card;
