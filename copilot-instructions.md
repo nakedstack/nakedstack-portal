@@ -21,7 +21,9 @@ Non usare mai emoji nel codice, nei commenti, nei commit message, nei testi UI, 
 ## Stile
 - Tema ispirato a DigitalOcean.
 - Font: Space Grotesk (testo), JetBrains Mono (codice).
-- Usa SCSS con variabili definite in `src/styles/_variables.scss`.
+- Usa CSS puro (niente SCSS, niente preprocessori): un unico foglio globale `src/styles/styles.css`, importato da `src/main.tsx`.
+- Non creare un file di stile per pagina o per componente: gli stili si aggiungono al foglio unico.
+- I colori di riferimento sono documentati in `src/pages/DesignSystemPage.tsx` (palette DigitalOcean).
 
 ## Regole generali
 - Non aggiungere package npm senza prima chiedere conferma.
