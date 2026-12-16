@@ -1,9 +1,6 @@
-'use client';
-
-import { useRouter, usePathname } from 'next/navigation';
-import type { PageTreeNode } from '@/lib/types/pages';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useNav } from '@/lib/nav-context';
-import { usePageTree } from '@/lib/hooks/usePageTree';
+import { usePagesStore } from '@/lib/pages-store';
 import { PageTreeItem } from './PageTreeItem';
 import { WorkspaceHeader } from './WorkspaceHeader';
 import { SidebarSearch } from './SidebarSearch';
@@ -12,35 +9,19 @@ import { Plus, Trash } from '@phosphor-icons/react';
 
 export function Sidebar() {
   const { sidebarOpen, sidebarWidth } = useNav();
-  const router = useRouter();
-  const pathname = usePathname();
-  const { tree, loading, createPage, updatePage, deletePage, toggleFavorite } = usePageTree();
-
-  const favorites = flattenTree(tree).filter(p => p.is_favorite);
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { tree, favorites, loading, createPage, updatePage, deletePage, toggleFavorite } = usePagesStore();
 
   async function handleNewPage() {
-    const page = await createPage({ title: 'Untitled' });
-    router.push(`/pages/${page.id}`);
+    const { page } = await createPage({ title: 'Untitled' });
+    navigate(`/pages/${page.id}`);
   }
 
   async function handleDeletePage(id: string) {
-    const isCurrentPage = pathname === `/pages/${id}`;
-
-    if (!isCurrentPage) {
-      await deletePage(id);
-      return;
-    }
-
-    // Determina il fallback prima di eliminare (l'albero cambierà dopo)
-    const next = findNextPage(tree, id);
-    await deletePage(id);
-
-    if (next) {
-      router.push(`/pages/${next.id}`);
-    } else {
-      // Nessuna pagina rimasta: crea una nuova e naviga
-      const newPage = await createPage({ title: 'Untitled' });
-      router.push(`/pages/${newPage.id}`);
+    const nextPageId = await deletePage(id);
+    if (pathname === `/pages/${id}`) {
+      navigate(`/pages/${nextPageId}`);
     }
   }
 
@@ -98,7 +79,7 @@ export function Sidebar() {
           <button className="sidebar__new-page" onClick={handleNewPage}>
             <Plus size={14} /> New page
           </button>
-          <button className="sidebar__trash" onClick={() => router.push('/trash')}>
+          <button className="sidebar__trash" onClick={() => navigate('/trash')}>
             <Trash size={14} /> Cestino
           </button>
         </div>
@@ -108,34 +89,4 @@ export function Sidebar() {
       <div className="sidebar-overlay" onClick={() => {}} aria-hidden />
     </>
   );
-}
-
-function flattenTree(nodes: PageTreeNode[]): PageTreeNode[] {
-  return nodes.flatMap(n => [n, ...flattenTree(n.children)]);
-}
-
-/**
- * Restituisce la pagina migliore a cui navigare dopo aver eliminato `deletedId`.
- * Preferisce la pagina immediatamente precedente nell'albero piatto;
- * se non esiste, la successiva (saltando i discendenti del nodo eliminato).
- */
-function findNextPage(tree: PageTreeNode[], deletedId: string): PageTreeNode | null {
-  const flat = flattenTree(tree);
-  const idx = flat.findIndex(n => n.id === deletedId);
-  if (flat.length <= 1 || idx === -1) return null;
-
-  // Calcola tutti gli ID del sottoalbero eliminato (nodo + discendenti)
-  const deleted = flat[idx];
-  const deletedIds = new Set<string>([deletedId]);
-  flattenTree(deleted.children).forEach(n => deletedIds.add(n.id));
-
-  // Cerca prima nella direzione precedente
-  for (let i = idx - 1; i >= 0; i--) {
-    if (!deletedIds.has(flat[i].id)) return flat[i];
-  }
-  // Poi nella direzione successiva
-  for (let i = idx + 1; i < flat.length; i++) {
-    if (!deletedIds.has(flat[i].id)) return flat[i];
-  }
-  return null;
 }

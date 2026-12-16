@@ -1,24 +1,19 @@
-'use client';
-
-import { useRef, useEffect, useState, KeyboardEvent } from 'react';
-import type { BlockComponentProps } from '@/lib/types/pages';
-import { plainText, toRichText } from '@/lib/utils/rich-text';
+import { useRef, useEffect, type KeyboardEvent } from 'react';
+import type { BlockComponentProps } from '@/types';
 import { CaretRight } from '@phosphor-icons/react';
 
 export function ToggleBlock({ block, onUpdate, onDelete, onInsertAfter, readOnly }: BlockComponentProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const text = plainText(block.content.rich_text);
-  const [expanded, setExpanded] = useState(block.content.expanded ?? false);
+  const expanded = block.content.expanded ?? false;
 
   useEffect(() => {
-    if (ref.current && ref.current.textContent !== text) {
-      ref.current.textContent = text;
+    if (ref.current && ref.current.textContent !== block.text) {
+      ref.current.textContent = block.text;
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [block.id]);
+  }, [block.id, block.text]);
 
   function handleInput() {
-    onUpdate(block.id, { ...block.content, rich_text: toRichText(ref.current?.textContent ?? '') });
+    onUpdate(block.id, { text: ref.current?.textContent ?? '' });
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLDivElement>) {
@@ -27,9 +22,7 @@ export function ToggleBlock({ block, onUpdate, onDelete, onInsertAfter, readOnly
   }
 
   function toggleExpand() {
-    const next = !expanded;
-    setExpanded(next);
-    onUpdate(block.id, { ...block.content, expanded: next });
+    onUpdate(block.id, { expanded: !expanded });
   }
 
   return (
@@ -52,9 +45,7 @@ export function ToggleBlock({ block, onUpdate, onDelete, onInsertAfter, readOnly
           data-placeholder="Toggle"
         />
       </div>
-      {expanded && (
-        <div className="block-toggle__children" />
-      )}
+      {expanded && <div className="block-toggle__children" />}
     </div>
   );
 }

@@ -1,9 +1,7 @@
-'use client';
-
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import type { PageTreeNode } from '@/lib/types/pages';
-import { MagnifyingGlass } from '@phosphor-icons/react';
+import { useNavigate } from 'react-router-dom';
+import type { PageTreeNode } from '@/types';
+import { MagnifyingGlass, FileText } from '@phosphor-icons/react';
 
 interface Props {
   tree: PageTreeNode[];
@@ -16,7 +14,7 @@ function flattenTree(nodes: PageTreeNode[]): PageTreeNode[] {
 export function SidebarSearch({ tree }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const router = useRouter();
+  const navigate = useNavigate();
 
   const results = query.trim().length > 0
     ? flattenTree(tree).filter(p => p.title.toLowerCase().includes(query.toLowerCase()))
@@ -49,9 +47,9 @@ export function SidebarSearch({ tree }: Props) {
                 <button
                   key={page.id}
                   className="sidebar-search__result"
-                  onClick={() => { setOpen(false); setQuery(''); router.push(`/pages/${page.id}`); }}
+                  onClick={() => { setOpen(false); setQuery(''); navigate(`/pages/${page.id}`); }}
                 >
-                  <span>{page.icon ?? '📄'}</span>
+                  <span>{page.icon ?? <FileText size={14} />}</span>
                   <span>{page.title}</span>
                 </button>
               ))}

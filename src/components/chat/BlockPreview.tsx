@@ -1,31 +1,22 @@
-'use client';
-
-import type { AIBlockOp } from '@/lib/types/ai';
+import type { AiPreview } from '@/types';
 
 interface Props {
-  ops: AIBlockOp[];
+  preview: AiPreview;
 }
 
-/** Renders a simplified preview of pending AI block operations. Read-only. */
-export function BlockPreview({ ops }: Props) {
-  const allBlocks = ops.flatMap(op => op.blocks);
-  if (allBlocks.length === 0) return null;
-
-  const opLabel = ops[0]?.type === 'replace_all' ? 'Sostituisce tutto il contenuto' : `Aggiunge ${allBlocks.length} blocco${allBlocks.length !== 1 ? 'i' : ''}`;
+export function BlockPreview({ preview }: Props) {
+  if (preview.items.length === 0) return null;
 
   return (
     <div className="block-preview">
-      <div className="block-preview__label">{opLabel}</div>
+      <div className="block-preview__label">{preview.label}</div>
       <div className="block-preview__list">
-        {allBlocks.map((block, i) => {
-          const text = block.content.rich_text?.map(s => s.text).join('') ?? block.content.url ?? block.content.caption ?? '';
-          return (
-            <div key={i} className="block-preview__item">
-              <span className="block-preview__type">{block.type.replace(/_/g, ' ')}</span>
-              {text && <span className="block-preview__text">{text.slice(0, 120)}{text.length > 120 ? '…' : ''}</span>}
-            </div>
-          );
-        })}
+        {preview.items.map((item, i) => (
+          <div key={i} className="block-preview__item">
+            <span className="block-preview__type">{item.type}</span>
+            {item.text && <span className="block-preview__text">{item.text}</span>}
+          </div>
+        ))}
       </div>
     </div>
   );

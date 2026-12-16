@@ -11,14 +11,10 @@ services:
       - pgdata:/var/lib/postgresql/data
     restart: unless-stopped
 
-  nakedstack:
+  web:
     build: .
     ports:
-      - "3000:3000"
-    env_file:
-      - .env
-    environment:
-      DATABASE_URL: postgresql://nakedstack:nakedstack@postgres:5432/nakedstack
+      - "3000:80"
     depends_on:
       - postgres
     restart: unless-stopped

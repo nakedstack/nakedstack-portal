@@ -1,8 +1,6 @@
-'use client';
-
 import { useState, useRef, useEffect } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
-import type { Page, PageTreeNode } from '@/lib/types/pages';
+import { useNavigate, useLocation } from 'react-router-dom';
+import type { Page, PageTreeNode } from '@/types';
 import { useNav } from '@/lib/nav-context';
 import {
   CaretRight,
@@ -18,18 +16,17 @@ import {
 interface Props {
   node: PageTreeNode;
   depth: number;
-  onCreateChild: (data: { title?: string; parent_id?: string | null }) => Promise<Page>;
+  onCreateChild: (data: { title?: string; parent_id?: string | null }) => Promise<{ page: Page; blockId: string }>;
   onUpdate: (id: string, data: Partial<Pick<Page, 'title'>>) => Promise<Page>;
   onDelete: (id: string) => Promise<void>;
   onToggleFavorite: (id: string) => Promise<Page>;
 }
 
-/** Posizione viewport-relative del menu contestuale (per position: fixed) */
 interface MenuPos { top: number; left: number; }
 
 export function PageTreeItem({ node, depth, onCreateChild, onUpdate, onDelete, onToggleFavorite }: Props) {
-  const router = useRouter();
-  const pathname = usePathname();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { expandedPageIds, toggleExpand, expandPath } = useNav();
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -43,7 +40,6 @@ export function PageTreeItem({ node, depth, onCreateChild, onUpdate, onDelete, o
   const isExpanded = expandedPageIds.has(node.id);
   const hasChildren = node.children.length > 0;
 
-  // Chiude il menu al click fuori
   useEffect(() => {
     if (!menuOpen) return;
     function handleOutside(e: MouseEvent) {
@@ -56,8 +52,8 @@ export function PageTreeItem({ node, depth, onCreateChild, onUpdate, onDelete, o
     return () => document.removeEventListener('mousedown', handleOutside);
   }, [menuOpen]);
 
-  function navigate() {
-    router.push(`/pages/${node.id}`);
+  function goToPage() {
+    navigate(`/pages/${node.id}`);
     expandPath([node.id]);
   }
 
@@ -65,7 +61,6 @@ export function PageTreeItem({ node, depth, onCreateChild, onUpdate, onDelete, o
     e.stopPropagation();
     if (!menuBtnRef.current) return;
     const rect = menuBtnRef.current.getBoundingClientRect();
-    // Posiziona il menu a destra del bottone, agganciato in basso
     setMenuPos({
       top: rect.bottom + 4,
       left: Math.max(4, rect.right - 168),
@@ -75,9 +70,9 @@ export function PageTreeItem({ node, depth, onCreateChild, onUpdate, onDelete, o
 
   async function handleAddChild(e: React.MouseEvent) {
     e.stopPropagation();
-    const page = await onCreateChild({ title: 'Untitled', parent_id: node.id });
+    const { page } = await onCreateChild({ title: 'Untitled', parent_id: node.id });
     expandPath([node.id]);
-    router.push(`/pages/${page.id}`);
+    navigate(`/pages/${page.id}`);
   }
 
   async function handleRenameSubmit() {
@@ -90,7 +85,6 @@ export function PageTreeItem({ node, depth, onCreateChild, onUpdate, onDelete, o
   async function handleDelete(e: React.MouseEvent) {
     e.stopPropagation();
     setMenuOpen(false);
-    // La navigazione post-eliminazione è gestita dal Sidebar (ha visibilità sull'albero)
     await onDelete(node.id);
   }
 
@@ -115,7 +109,7 @@ export function PageTreeItem({ node, depth, onCreateChild, onUpdate, onDelete, o
           />
         </button>
 
-        <button className="page-tree-item__main" onClick={navigate}>
+        <button className="page-tree-item__main" onClick={goToPage}>
           <span className="page-tree-item__icon">{node.icon ?? <FileText size={14} />}</span>
           {renaming ? (
             <input
@@ -151,7 +145,6 @@ export function PageTreeItem({ node, depth, onCreateChild, onUpdate, onDelete, o
         </div>
       </div>
 
-      {/* Menu contestuale — position: fixed per evitare clipping dall'overflow del sidebar */}
       {menuOpen && menuPos && (
         <div
           ref={menuRef}

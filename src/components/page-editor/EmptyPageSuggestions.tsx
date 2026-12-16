@@ -1,5 +1,3 @@
-'use client';
-
 import {
   Sparkle,
   TextHOne,
@@ -9,7 +7,7 @@ import {
   Info,
   NotePencil,
 } from '@phosphor-icons/react';
-import type { BlockType } from '@/lib/types/pages';
+import type { BlockType } from '@/types';
 
 interface Suggestion {
   label: string;

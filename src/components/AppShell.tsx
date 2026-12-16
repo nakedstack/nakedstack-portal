@@ -1,18 +1,15 @@
-'use client';
-
-import { Suspense } from 'react';
-import { usePathname } from 'next/navigation';
+import { Suspense, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Sidebar } from '@/components/sidebar/Sidebar';
 import HeaderBar from '@/components/HeaderBar';
-import { NavProvider } from '@/lib/nav-context';
-import { useNav } from '@/lib/nav-context';
+import { NavProvider, useNav } from '@/lib/nav-context';
+import { PagesStoreProvider } from '@/lib/pages-store';
 
-function AppShellInner({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
+function AppShellInner({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
   const { sidebarWidth } = useNav();
   const isHome = pathname === '/';
   const isPages = pathname.startsWith('/pages');
-  // Le pagine editor e il cestino gestiscono il proprio layout interno
   const isFullEditor = isPages || pathname === '/trash';
 
   return (
@@ -29,10 +26,12 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default function AppShell({ children }: { children: React.ReactNode }) {
+export default function AppShell({ children }: { children: ReactNode }) {
   return (
     <NavProvider>
-      <AppShellInner>{children}</AppShellInner>
+      <PagesStoreProvider>
+        <AppShellInner>{children}</AppShellInner>
+      </PagesStoreProvider>
     </NavProvider>
   );
 }

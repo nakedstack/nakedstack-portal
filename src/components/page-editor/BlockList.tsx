@@ -1,7 +1,5 @@
-'use client';
-
 import { useCallback } from 'react';
-import type { Block, BlockType } from '@/lib/types/pages';
+import type { Block, BlockComponentProps } from '@/types';
 import {
   DndContext,
   closestCenter,
@@ -9,7 +7,7 @@ import {
   PointerSensor,
   useSensor,
   useSensors,
-  DragEndEvent,
+  type DragEndEvent,
 } from '@dnd-kit/core';
 import {
   SortableContext,
@@ -19,7 +17,6 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { BlockRow } from './BlockRow';
-import type { BlockComponentProps } from '@/lib/types/pages';
 
 interface SortableBlockProps extends Omit<React.ComponentProps<typeof BlockRow>, 'block'> {
   block: Block;
@@ -38,7 +35,6 @@ function SortableBlock({ block, ...rest }: SortableBlockProps) {
     opacity: isDragging ? 0.5 : 1,
   };
 
-  // Non spostiamo i listeners sull'intera riga — solo sull'handle
   return (
     <div ref={setNodeRef} style={style} {...attributes}>
       <BlockRow

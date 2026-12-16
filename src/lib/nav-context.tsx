@@ -1,6 +1,4 @@
-'use client';
-
-import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
 
 const DEFAULT_SIDEBAR_WIDTH = 240;
 
@@ -36,7 +34,8 @@ export function NavProvider({ children }: { children: ReactNode }) {
   const toggleExpand = useCallback((id: string) => {
     setExpandedPageIds(prev => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   }, []);

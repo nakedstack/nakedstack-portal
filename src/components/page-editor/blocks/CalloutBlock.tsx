@@ -1,23 +1,18 @@
-'use client';
-
-import { useRef, useEffect, KeyboardEvent } from 'react';
-import type { BlockComponentProps } from '@/lib/types/pages';
-import { plainText, toRichText } from '@/lib/utils/rich-text';
+import { useRef, useEffect, type KeyboardEvent } from 'react';
+import type { BlockComponentProps } from '@/types';
 
 export function CalloutBlock({ block, onUpdate, onDelete, onInsertAfter, readOnly }: BlockComponentProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const text = plainText(block.content.rich_text);
-  const icon = block.content.icon ?? '💡';
+  const icon = block.content.icon ?? '';
 
   useEffect(() => {
-    if (ref.current && ref.current.textContent !== text) {
-      ref.current.textContent = text;
+    if (ref.current && ref.current.textContent !== block.text) {
+      ref.current.textContent = block.text;
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [block.id]);
+  }, [block.id, block.text]);
 
   function handleInput() {
-    onUpdate(block.id, { ...block.content, rich_text: toRichText(ref.current?.textContent ?? '') });
+    onUpdate(block.id, { text: ref.current?.textContent ?? '' });
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLDivElement>) {

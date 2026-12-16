@@ -1,16 +1,9 @@
-// ============================================================
-// ConceptNode — Custom React Flow node (SRP: solo rendering nodo)
-// Stile rettangolare: titolo + descrizione + accento colore
-// ============================================================
-
-'use client';
-
 import { memo, useState, useCallback } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
-import type { ConceptNodeData } from './types';
+import type { FlowNodeData } from '@/types';
 
 function ConceptNode({ data, selected }: NodeProps) {
-  const { label, description, color, textColor, borderColor } = data as unknown as ConceptNodeData;
+  const { label, description, color, borderColor } = data as unknown as FlowNodeData;
   const [hovered, setHovered] = useState(false);
 
   const handleMouseEnter = useCallback(() => setHovered(true), []);
@@ -33,27 +26,15 @@ function ConceptNode({ data, selected }: NodeProps) {
         background: '#FFFFFF',
         borderRadius: 10,
         border: `1.5px solid ${isActive ? color : borderColor}`,
-        boxShadow: isActive
-          ? `0 2px 12px ${color}30`
-          : '0 1px 3px rgba(0,0,0,0.06)',
+        boxShadow: isActive ? `0 2px 12px ${color}30` : '0 1px 3px rgba(0,0,0,0.06)',
         overflow: 'hidden',
         transition: 'border-color 0.15s, box-shadow 0.15s',
         fontFamily: "'Space Grotesk','Segoe UI',sans-serif",
       }}
       title={label}
     >
-      {/* Barra colorata superiore */}
-      <div
-        style={{
-          height: 4,
-          background: color,
-          flexShrink: 0,
-        }}
-      />
-
-      {/* Corpo */}
+      <div style={{ height: 4, background: color, flexShrink: 0 }} />
       <div style={{ padding: '8px 12px 10px' }}>
-        {/* Titolo */}
         <div
           style={{
             fontSize: 12,
@@ -61,7 +42,6 @@ function ConceptNode({ data, selected }: NodeProps) {
             color: '#031B4E',
             lineHeight: 1.3,
             marginBottom: 3,
-            // Tronca titolo lungo
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap',
@@ -69,8 +49,6 @@ function ConceptNode({ data, selected }: NodeProps) {
         >
           {label}
         </div>
-
-        {/* Descrizione / sottotitolo */}
         <div
           style={{
             fontSize: 10,
@@ -85,7 +63,6 @@ function ConceptNode({ data, selected }: NodeProps) {
         </div>
       </div>
 
-      {/* Handles invisibili — 2 per direzione (source + target) per auto-routing */}
       <Handle type="target" position={Position.Top} id="t-top" style={{ visibility: 'hidden', width: 1, height: 1 }} />
       <Handle type="source" position={Position.Top} id="s-top" style={{ visibility: 'hidden', width: 1, height: 1 }} />
       <Handle type="target" position={Position.Right} id="t-right" style={{ visibility: 'hidden', width: 1, height: 1 }} />

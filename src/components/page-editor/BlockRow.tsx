@@ -1,11 +1,8 @@
-'use client';
-
 import { useState, useRef } from 'react';
-import type { Block, BlockType } from '@/lib/types/pages';
+import type { Block, BlockType, BlockComponentProps } from '@/types';
 import { BLOCK_REGISTRY } from './registry';
 import { CommandMenu } from './CommandMenu';
 import { BlockHandle } from './BlockHandle';
-import type { BlockComponentProps } from '@/lib/types/pages';
 
 interface Props {
   block: Block;
@@ -14,16 +11,13 @@ interface Props {
   onInsertAfter: BlockComponentProps['onInsertAfter'];
   onConvertType: BlockComponentProps['onConvertType'];
   readOnly?: boolean;
-  /** Listener dnd-kit da applicare SOLO sul drag handle */
   dragListeners?: Record<string, unknown>;
-  /** Ref callback dnd-kit per il nodo attivatore del drag */
   setDragActivatorRef?: (node: HTMLElement | null) => void;
 }
 
 export function BlockRow({ block, onUpdate, onDelete, onInsertAfter, onConvertType, readOnly, dragListeners, setDragActivatorRef }: Props) {
   const [showMenu, setShowMenu] = useState(false);
   const [menuQuery, setMenuQuery] = useState('');
-  const rowRef = useRef<HTMLDivElement>(null);
   const blockRef = useRef<HTMLElement | null>(null);
 
   const BlockComponent = BLOCK_REGISTRY[block.type];
@@ -62,12 +56,7 @@ export function BlockRow({ block, onUpdate, onDelete, onInsertAfter, onConvertTy
   }
 
   return (
-    <div
-      ref={rowRef}
-      className="block-row"
-      data-block-id={block.id}
-      onKeyDownCapture={handleKeyDownCapture}
-    >
+    <div className="block-row" data-block-id={block.id} onKeyDownCapture={handleKeyDownCapture}>
       {!readOnly && (
         <BlockHandle
           onDelete={() => onDelete(block.id)}

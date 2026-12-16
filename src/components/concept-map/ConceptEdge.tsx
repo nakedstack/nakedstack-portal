@@ -1,9 +1,3 @@
-// ============================================================
-// ConceptEdge — Custom React Flow edge (SRP: solo rendering arco + label)
-// ============================================================
-
-'use client';
-
 import { memo, useState, useCallback } from 'react';
 import {
   BaseEdge,
@@ -14,13 +8,11 @@ import {
   type EdgeProps,
   type ReactFlowState,
 } from '@xyflow/react';
-import type { ConceptEdgeData } from './types';
+import type { FlowEdgeData } from '@/types';
 
-/** Dimensioni fallback nodo (larghezza × altezza) */
 const FALLBACK_W = 180;
 const FALLBACK_H = 72;
 
-/** Determina il lato migliore e calcola le coordinate esatte sul bordo */
 function getEdgeEndpoint(
   nodeX: number,
   nodeY: number,
@@ -33,27 +25,16 @@ function getEdgeEndpoint(
   const dy = otherY - nodeY;
 
   if (Math.abs(dx) > Math.abs(dy)) {
-    if (dx > 0) {
-      return { x: nodeX + nodeW, y: nodeY + nodeH / 2, pos: Position.Right };
-    }
+    if (dx > 0) return { x: nodeX + nodeW, y: nodeY + nodeH / 2, pos: Position.Right };
     return { x: nodeX, y: nodeY + nodeH / 2, pos: Position.Left };
   }
-  if (dy > 0) {
-    return { x: nodeX + nodeW / 2, y: nodeY + nodeH, pos: Position.Bottom };
-  }
+  if (dy > 0) return { x: nodeX + nodeW / 2, y: nodeY + nodeH, pos: Position.Bottom };
   return { x: nodeX + nodeW / 2, y: nodeY, pos: Position.Top };
 }
 
-function ConceptEdge({
-  id,
-  source,
-  target,
-  selected,
-  data,
-}: EdgeProps) {
+function ConceptEdge({ id, source, target, selected, data }: EdgeProps) {
   const [hovered, setHovered] = useState(false);
 
-  // Legge le posizioni reali dei nodi connessi (si aggiornano al drag)
   const sourceNode = useStore((s: ReactFlowState) => s.nodeLookup.get(source));
   const targetNode = useStore((s: ReactFlowState) => s.nodeLookup.get(target));
 
@@ -80,7 +61,7 @@ function ConceptEdge({
     offset: 0,
   });
 
-  const edgeData = data as ConceptEdgeData | undefined;
+  const edgeData = data as unknown as FlowEdgeData | undefined;
   const relation = edgeData?.relation ?? '';
   const baseColor = edgeData?.edgeColor ?? '#E2E6ED';
   const isHighlighted = edgeData?.highlighted ?? false;
@@ -88,13 +69,10 @@ function ConceptEdge({
   const highlightStyle = edgeData?.highlightStyle ?? 'solid';
   const isAnimated = edgeData?.animated ?? false;
 
-  // Stato attivo = hover o selezionato o evidenziato dal nodo connesso
   const isActive = hovered || selected || isHighlighted;
   const strokeColor = isActive ? nodeColor : baseColor;
   const strokeWidth = isActive ? 2.2 : 1.5;
   const labelOpacity = isActive ? 1 : 0.75;
-
-  // Tratteggio per hover (non per selected=solid)
   const strokeDasharray = isHighlighted && highlightStyle === 'dashed' ? '6 4' : undefined;
 
   const handleMouseEnter = useCallback(() => setHovered(true), []);
@@ -102,14 +80,12 @@ function ConceptEdge({
 
   return (
     <>
-      {/* Animazione tratteggio */}
       <style>{`
         @keyframes concept-edge-dash-move {
           to { stroke-dashoffset: -20; }
         }
       `}</style>
 
-      {/* Area di interazione invisibile (più larga per facilitare click/hover) */}
       <path
         d={edgePath}
         fill="none"
@@ -120,7 +96,6 @@ function ConceptEdge({
         style={{ cursor: 'pointer' }}
       />
 
-      {/* Arco visibile (senza freccia) */}
       <BaseEdge
         id={id}
         path={edgePath}
@@ -133,25 +108,9 @@ function ConceptEdge({
         }}
       />
 
-      {/* Pallino source */}
-      <circle
-        cx={srcEndpoint.x}
-        cy={srcEndpoint.y}
-        r={4}
-        fill={isActive ? nodeColor : baseColor}
-        style={{ transition: 'fill 0.15s' }}
-      />
+      <circle cx={srcEndpoint.x} cy={srcEndpoint.y} r={4} fill={isActive ? nodeColor : baseColor} style={{ transition: 'fill 0.15s' }} />
+      <circle cx={tgtEndpoint.x} cy={tgtEndpoint.y} r={4} fill={isActive ? nodeColor : baseColor} style={{ transition: 'fill 0.15s' }} />
 
-      {/* Pallino target */}
-      <circle
-        cx={tgtEndpoint.x}
-        cy={tgtEndpoint.y}
-        r={4}
-        fill={isActive ? nodeColor : baseColor}
-        style={{ transition: 'fill 0.15s' }}
-      />
-
-      {/* Etichetta della relazione */}
       {relation && (
         <EdgeLabelRenderer>
           <div

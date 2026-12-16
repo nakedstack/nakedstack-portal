@@ -1,7 +1,5 @@
-'use client';
-
-import { useState, useRef, useEffect, KeyboardEvent } from 'react';
-import type { BlockType } from '@/lib/types/pages';
+import { useState, useRef, useEffect, type KeyboardEvent } from 'react';
+import type { BlockType } from '@/types';
 
 interface CommandItem {
   type: BlockType;
@@ -20,10 +18,10 @@ const COMMANDS: CommandItem[] = [
   { type: 'toggle',             label: 'Toggle',         description: 'Collapsible section',      icon: '▸'  },
   { type: 'code',               label: 'Code',           description: 'Code block',               icon: '</>' },
   { type: 'quote',              label: 'Quote',          description: 'Quoted text',              icon: '"'  },
-  { type: 'callout',            label: 'Callout',        description: 'Highlighted note',         icon: '💡' },
+  { type: 'callout',            label: 'Callout',        description: 'Highlighted note',         icon: '!'  },
   { type: 'divider',            label: 'Divider',        description: 'Horizontal rule',          icon: '—'  },
-  { type: 'image',              label: 'Image',          description: 'Embed an image',           icon: '🖼' },
-  { type: 'subpage',            label: 'Subpage',        description: 'Link to a child page',     icon: '📄' },
+  { type: 'image',              label: 'Image',          description: 'Embed an image',           icon: 'IMG' },
+  { type: 'subpage',            label: 'Subpage',        description: 'Link to a child page',     icon: 'DOC' },
 ];
 
 interface Props {
@@ -44,7 +42,6 @@ export function CommandMenu({ query, onSelect, onClose, anchorRef }: Props) {
 
   useEffect(() => setActiveIndex(0), [query]);
 
-  // Position below anchor
   useEffect(() => {
     if (!menuRef.current || !anchorRef.current) return;
     const rect = anchorRef.current.getBoundingClientRect();

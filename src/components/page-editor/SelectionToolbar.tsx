@@ -1,9 +1,7 @@
-'use client';
-
 import { useState, useRef, useEffect, type FormEvent } from 'react';
 import { MagicWand, TextAlignLeft, ArrowRight, ChatText, Check, X } from '@phosphor-icons/react';
-import type { InlineAction } from '@/lib/hooks/useInlineAI';
-import type { TextSelection } from '@/lib/hooks/useTextSelection';
+import type { InlineAction } from '@/hooks/useInlineAI';
+import type { TextSelection } from '@/hooks/useTextSelection';
 
 interface Props {
   selection: TextSelection;
@@ -20,8 +18,7 @@ const QUICK_ACTIONS: { action: InlineAction; label: string; icon: React.ReactNod
   { action: 'continue',  label: 'Continua',  icon: <ArrowRight size={13} weight="bold" /> },
 ];
 
-/** Calcola la posizione viewport-relative centrata sopra/sotto la selezione */
-function computePosition(sel: TextSelection): { top: number; left: number; below: boolean } {
+function computePosition(sel: TextSelection): { top: number; left: number } {
   const TOOLBAR_H = 44;
   const MARGIN = 8;
   const above = sel.top - TOOLBAR_H - MARGIN;
@@ -29,15 +26,9 @@ function computePosition(sel: TextSelection): { top: number; left: number; below
   return {
     top: below ? sel.bottom + MARGIN : above,
     left: Math.max(10, Math.min(sel.left + sel.width / 2, window.innerWidth - 10)),
-    below,
   };
 }
 
-/**
- * Toolbar floating che appare sopra il testo selezionato.
- * Responsabilità unica: renderizzare le azioni AI sulla selezione.
- * Non gestisce stato API, non conosce blocchi specifici.
- */
 export function SelectionToolbar({ selection, isLoading, pendingText, onAction, onApply, onDiscard }: Props) {
   const [showAsk, setShowAsk] = useState(false);
   const [askValue, setAskValue] = useState('');
@@ -47,7 +38,6 @@ export function SelectionToolbar({ selection, isLoading, pendingText, onAction, 
     if (showAsk) inputRef.current?.focus();
   }, [showAsk]);
 
-  // Reset stato locale quando selezione cambia
   useEffect(() => {
     setShowAsk(false);
     setAskValue('');
@@ -68,10 +58,8 @@ export function SelectionToolbar({ selection, isLoading, pendingText, onAction, 
     <div
       className="selection-toolbar"
       style={{ top, left }}
-      // Previene la perdita della selezione del browser al click sulla toolbar
       onMouseDown={e => e.preventDefault()}
     >
-      {/* Azioni rapide */}
       {!isLoading && !pendingText && !showAsk && (
         <div className="selection-toolbar__row">
           {QUICK_ACTIONS.map(({ action, label, icon }) => (
@@ -95,7 +83,6 @@ export function SelectionToolbar({ selection, isLoading, pendingText, onAction, 
         </div>
       )}
 
-      {/* Mini input "Chiedi all'AI" */}
       {!isLoading && !pendingText && showAsk && (
         <form className="selection-toolbar__ask" onSubmit={handleAsk}>
           <input
@@ -115,7 +102,6 @@ export function SelectionToolbar({ selection, isLoading, pendingText, onAction, 
         </form>
       )}
 
-      {/* Loading */}
       {isLoading && (
         <div className="selection-toolbar__loading">
           <span className="selection-toolbar__spinner" aria-hidden />
@@ -123,7 +109,6 @@ export function SelectionToolbar({ selection, isLoading, pendingText, onAction, 
         </div>
       )}
 
-      {/* Anteprima + Apply/Discard */}
       {pendingText && !isLoading && (
         <div className="selection-toolbar__result">
           <span className="selection-toolbar__result-text">

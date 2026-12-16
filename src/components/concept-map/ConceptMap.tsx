@@ -1,8 +1,6 @@
-// ============================================================
-// ConceptMap — Orchestrazione (SRP: solo composizione)
-// ============================================================
-
-'use client';
+// ConceptMap — rendering della mappa concettuale.
+// Posizioni, colori, archi e connessioni arrivano gia calcolati dal backend C#.
+// Il componente gestisce solo interazione visiva (selezione, hover, drag, fullscreen).
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import {
@@ -18,527 +16,311 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
-import { useConceptMapConfig } from './ConceptMapProvider';
-import { useConceptMap } from './useConceptMap';
+import * as api from '@/api';
 import AutoFitView from './AutoFitView';
 import ConceptNode from './ConceptNode';
 import ConceptEdge from './ConceptEdge';
 import Legend from './Legend';
 import ConceptMapHeader from './ConceptMapHeader';
-import { NodeSidebarProvider, useNodeSidebar } from './NodeSidebarContext';
-import { useNodeSidebarDerived } from './useNodeSidebar';
-import { useNodeDescription } from './useNodeDescription';
 import NodeSidebar from './NodeSidebar';
-import { Chat } from '@/components/chat';
-import { usePageChatAdapter } from '@/components/chat/usePageChatAdapter';
-import FormattedText from './FormattedText';
-import type { ConceptNodeData, ConceptEdgeData, RawGraphNode, RawGraphEdge } from './types';
-import type { NodeDetailSection } from './NodeSidebarContext';
-import type { ChatEntry } from '@/lib/types/pages';
-import type { Language, DetailLevel } from '@/lib/ai/prompts';
+import { RenderTree } from '@/components/rendering/RenderTree';
+import type { ConceptMapView, FlowEdgeData, FlowNode, FlowNodeData, NodeDescriptionResponse } from '@/types';
 
-// ============================================================
-// Registro statico node/edge types
-// Può essere esteso dall'esterno via ConceptMapProvider
-// ============================================================
-const DEFAULT_NODE_TYPES = {
-  conceptNode: ConceptNode,
-};
-
-const DEFAULT_EDGE_TYPES = {
-  conceptEdge: ConceptEdge,
-};
-
-// ============================================================
-// ConceptMap — Wrapper: fornisce NodeSidebarProvider (DIP)
-// ============================================================
+const DEFAULT_NODE_TYPES = { conceptNode: ConceptNode };
+const DEFAULT_EDGE_TYPES = { conceptEdge: ConceptEdge };
 
 export interface ConceptMapProps {
   topicId: string;
   topic: string;
-  language?: Language;
-  detailLevel?: DetailLevel;
+  language?: string;
+  detailLevel?: string;
 }
 
-export default function ConceptMap(props: ConceptMapProps) {
-  return (
-    <NodeSidebarProvider>
-      <ConceptMapInner {...props} />
-    </NodeSidebarProvider>
-  );
-}
-
-// ============================================================
-// ConceptMapInner — Logica interna (SRP: orchestrazione mappa)
-// ============================================================
-
-function ConceptMapInner({ topicId: currentTopicId, topic: topicText, language = 'it', detailLevel = 'base' }: ConceptMapProps) {
-  const config = useConceptMapConfig();
-  const { openSidebar } = useNodeSidebar();
-
-  const results = topicText ? { text: topicText, keywords: [], relatedTopics: [] } : null;
-  const conceptMapRefreshNonce = 0;
-
+export default function ConceptMap({ topicId, topic, language = 'it', detailLevel = 'base' }: ConceptMapProps) {
+  const [view, setView] = useState<ConceptMapView | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
-
-  // Nodo selezionato e nodo hoverato (tracciati separatamente per priorità)
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [sidebarNode, setSidebarNode] = useState<FlowNode | null>(null);
+  const [description, setDescription] = useState<NodeDescriptionResponse | null>(null);
+  const [descLoading, setDescLoading] = useState(false);
+  const [descError, setDescError] = useState<string | null>(null);
 
-  const topic = results?.text.slice(0, 100) ?? null;
-
-  const { loading, error, conceptMapId, version, versions, rawData, graphNodes, graphEdges, fetchMap, regenerate, loadVersion, savePositions } = useConceptMap({
-    topic,
-    topicId: currentTopicId,
-    language: 'it',
-    config,
-  });
-
-  // Refetch della mappa quando l'enrichment agent aggiunge nuovi nodi
-  const prevRefreshNonce = useRef(0);
-  useEffect(() => {
-    if (conceptMapRefreshNonce > 0 && conceptMapRefreshNonce !== prevRefreshNonce.current) {
-      prevRefreshNonce.current = conceptMapRefreshNonce;
-      void fetchMap();
+  const loadMap = useCallback(async (regenerate: boolean) => {
+    if (!topic) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await api.generateConceptMap({ topic, topicId, language, regenerate });
+      setView(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load concept map');
+    } finally {
+      setLoading(false);
     }
-  }, [conceptMapRefreshNonce, fetchMap]);
+  }, [topic, topicId, language]);
 
-  // React Flow state
-  const [nodes, setNodes, onNodesChange] = useNodesState<Node>(graphNodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(graphEdges);
-
-  // Sincronizza nodi/edge quando cambiano i dati
-  const prevDataRef = useRef<string>('');
-  const currentKey = JSON.stringify({ nodes: graphNodes.map(n => n.id), edges: graphEdges.map(e => e.id) });
-  if (currentKey !== prevDataRef.current) {
-    prevDataRef.current = currentKey;
-    setNodes(graphNodes);
-    setEdges(graphEdges);
-  }
-
-  // Highlight logic: selected = solid, hovered = dashed animated, selected ha priorità
   useEffect(() => {
-    const hasSelected = selectedNodeId !== null;
-    const hasHovered = hoveredNodeId !== null;
+    void loadMap(false);
+  }, [loadMap]);
 
-    if (!hasSelected && !hasHovered) {
-      setEdges(prev =>
-        prev.map(e => {
-          const d = e.data as ConceptEdgeData | undefined;
-          if (d?.highlighted) {
-            return {
-              ...e,
-              data: { ...e.data, highlighted: false, highlightColor: undefined, highlightStyle: undefined, animated: false },
-            };
-          }
-          return e;
-        }),
-      );
-      return;
+  const loadVersion = useCallback(async (id: number) => {
+    setLoading(true);
+    setError(null);
+    try {
+      setView(await api.fetchConceptMapVersion(id, topicId, language));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load version');
+    } finally {
+      setLoading(false);
     }
+  }, [topicId, language]);
 
-    setEdges(prev => {
-      // Mappa target → edge ids
-      const incoming = new Map<string, string[]>();
-      for (const e of prev) {
-        if (!incoming.has(e.target)) incoming.set(e.target, []);
-        incoming.get(e.target)!.push(e.id);
-      }
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
 
-      // Helper: BFS all'indietro
-      const traceParents = (startId: string): Set<string> => {
-        const edgeIds = new Set<string>();
-        const queue = [startId];
-        const visited = new Set<string>();
-        while (queue.length > 0) {
-          const current = queue.shift()!;
-          if (visited.has(current)) continue;
-          visited.add(current);
-          for (const eid of incoming.get(current) ?? []) {
-            edgeIds.add(eid);
-            const edge = prev.find(e => e.id === eid);
-            if (edge && !visited.has(edge.source)) queue.push(edge.source);
-          }
-        }
-        return edgeIds;
+  // Sincronizza nodi/archi quando arriva una nuova vista dal server.
+  useEffect(() => {
+    if (!view) return;
+    setNodes(view.nodes.map(n => ({ id: n.id, type: n.type, position: n.position, data: { ...n.data } })));
+    setEdges(view.edges.map(e => ({ id: e.id, type: e.type, source: e.source, target: e.target, data: { ...e.data } })));
+  }, [view, setNodes, setEdges]);
+
+  // Evidenzia gli archi in base al nodo selezionato (solid) o in hover (dashed).
+  useEffect(() => {
+    if (!view) return;
+    const activeId = selectedNodeId ?? hoveredNodeId;
+    const style = selectedNodeId ? 'solid' : 'dashed';
+    setEdges(view.edges.map(e => {
+      const highlighted = activeId !== null && e.data.highlightForNodeIds.includes(activeId);
+      return {
+        id: e.id,
+        type: e.type,
+        source: e.source,
+        target: e.target,
+        data: {
+          ...e.data,
+          highlighted,
+          highlightColor: highlighted ? '#0069FF' : undefined,
+          highlightStyle: highlighted ? style : undefined,
+          animated: highlighted && style === 'dashed',
+        },
       };
+    }));
+  }, [view, selectedNodeId, hoveredNodeId, setEdges]);
 
-      // Edges del nodo selezionato (solid, priorità)
-      const selectedEdges = hasSelected ? traceParents(selectedNodeId!) : new Set<string>();
-      const selectedColor = hasSelected
-        ? ((nodes.find(n => n.id === selectedNodeId)?.data as ConceptNodeData | undefined)?.color ?? '#0069FF')
-        : '#0069FF';
+  const handleNodeEnter = useCallback((_event: React.MouseEvent, node: Node) => setHoveredNodeId(node.id), []);
+  const handleNodeLeave = useCallback(() => setHoveredNodeId(null), []);
 
-      // Edges del nodo hoverato (dashed, escludi quelli già nel selected)
-      const hoveredEdges = new Set<string>();
-      let hoveredColor = '#0069FF';
-      if (hasHovered && hoveredNodeId !== selectedNodeId) {
-        hoveredColor = (nodes.find(n => n.id === hoveredNodeId)?.data as ConceptNodeData | undefined)?.color ?? '#0069FF';
-        const raw = traceParents(hoveredNodeId!);
-        for (const eid of raw) {
-          if (!selectedEdges.has(eid)) hoveredEdges.add(eid);
-        }
-      }
-
-      return prev
-        .map(e => {
-          const isSelected = selectedEdges.has(e.id);
-          const isHovered = hoveredEdges.has(e.id);
-          const highlighted = isSelected || isHovered;
-          return {
-            ...e,
-            data: {
-              ...e.data,
-              highlighted,
-              highlightColor: isSelected ? selectedColor : isHovered ? hoveredColor : undefined,
-              highlightStyle: isSelected ? 'solid' : isHovered ? 'dashed' : undefined,
-              animated: isHovered,
-            },
-          };
-        })
-        .sort((a, b) => {
-          const aH = (a.data as ConceptEdgeData).highlighted ? 1 : 0;
-          const bH = (b.data as ConceptEdgeData).highlighted ? 1 : 0;
-          return aH - bH;
-        });
-    });
-  }, [selectedNodeId, hoveredNodeId, nodes]);
-
-  // Auto-fetch al mount (quando il topic è disponibile)
-  useEffect(() => {
-    if (topic && graphNodes.length === 0 && !loading) {
-      fetchMap();
-    }
-  }, [topic]);
-
-  // Handler per hover: mostra edge tratteggiati
-  const handleNodeEnter = useCallback((_event: React.MouseEvent, node: Node) => {
-    setHoveredNodeId(node.id);
-  }, []);
-  const handleNodeLeave = useCallback((_event: React.MouseEvent, node: Node) => {
-    setHoveredNodeId(null);
-  }, []);
-
-  // Quando cambia la selezione, imposta selectedNodeId (solid edge)
   const handleSelectionChange = useCallback(({ nodes: selNodes }: { nodes: Node[] }) => {
-    if (selNodes.length === 1) {
-      setSelectedNodeId(selNodes[0].id);
-    } else {
-      setSelectedNodeId(null);
-    }
+    setSelectedNodeId(selNodes.length === 1 ? selNodes[0].id : null);
   }, []);
 
-  // Persiste le posizioni dopo il drag dei nodi
   const handleNodeDragStop = useCallback((_event: React.MouseEvent, _node: Node, allNodes: Node[]) => {
-    const positions: Record<string, { x: number; y: number }> = {};
-    for (const n of allNodes) {
-      positions[n.id] = { x: n.position.x, y: n.position.y };
+    if (!view?.conceptMapId) return;
+    const positions = allNodes.map(n => ({ id: n.id, x: n.position.x, y: n.position.y }));
+    api.saveConceptMapPositions(view.conceptMapId, positions)
+      .then(updated => setView(prev => prev ? { ...prev, nodes: updated.nodes } : prev))
+      .catch(console.error);
+  }, [view]);
+
+  const loadDescription = useCallback(async (node: FlowNode, regenerate: boolean) => {
+    if (!view?.conceptMapId) return;
+    setDescLoading(true);
+    setDescError(null);
+    try {
+      setDescription(await api.fetchNodeDescription({
+        conceptMapId: view.conceptMapId,
+        nodeId: node.id,
+        language,
+        detailLevel,
+        regenerate,
+      }));
+    } catch (err) {
+      setDescError(err instanceof Error ? err.message : 'Errore sconosciuto');
+    } finally {
+      setDescLoading(false);
     }
-    savePositions(positions);
-  }, [savePositions]);
+  }, [view, language, detailLevel]);
 
-  // Apre la sidebar al click su un nodo
   const handleNodeClick = useCallback((_event: React.MouseEvent, node: Node) => {
-    const rawNode = rawData?.nodes.find(n => n.id === node.id);
-    openSidebar(node as Node<ConceptNodeData>, rawNode);
-  }, [rawData, openSidebar]);
+    const flowNode = view?.nodes.find(n => n.id === node.id) ?? null;
+    setSidebarNode(flowNode);
+    setDescription(null);
+    if (flowNode) void loadDescription(flowNode, false);
+  }, [view, loadDescription]);
 
-  // Fullscreen: toggle e gestione tasto Escape
-  const enterFullscreen = useCallback(() => setIsFullscreen(true), []);
-  const exitFullscreen = useCallback(() => setIsFullscreen(false), []);
+  const closeSidebar = useCallback(() => {
+    setSidebarNode(null);
+    setDescription(null);
+    setDescError(null);
+  }, []);
 
   useEffect(() => {
     if (!isFullscreen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') exitFullscreen();
-    };
+    const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') setIsFullscreen(false); };
     document.addEventListener('keydown', onKeyDown);
-    // Blocca scroll del body in fullscreen
     document.body.style.overflow = 'hidden';
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = '';
     };
-  }, [isFullscreen, exitFullscreen]);
+  }, [isFullscreen]);
 
-  // Merge dei node/edge types: default + eventuali custom dal provider
-  const nodeTypes = { ...DEFAULT_NODE_TYPES, ...config.nodeTypes };
-  const edgeTypes = { ...DEFAULT_EDGE_TYPES, ...config.edgeTypes };
+  const nodeTypes = useMemo(() => DEFAULT_NODE_TYPES, []);
+  const edgeTypes = useMemo(() => DEFAULT_EDGE_TYPES, []);
 
   const hasGraph = !loading && !error && nodes.length > 0;
-
-  if (!results) return null;
 
   return (
     <div>
       <div
         className="concept-map-container"
-          style={{
-            height: isFullscreen ? '100dvh' : 520,
-            ...(isFullscreen
-              ? {
-                  position: 'fixed',
-                  inset: 0,
-                  zIndex: 1000,
-                  borderRadius: 0,
-                  margin: 0,
-                  border: 'none',
-                }
-              : {}),
-            ...config.theme.containerStyles,
-          }}
-        >
-          {/* Loading */}
-          {loading && (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '3rem', color: '#5B6B86' }}>
-              <div className="explore__loading-spinner" />
-              <p style={{ marginTop: '0.75rem' }}>Generando mappa concettuale...</p>
-            </div>
-          )}
+        style={{
+          height: isFullscreen ? '100dvh' : 520,
+          ...(isFullscreen ? { position: 'fixed', inset: 0, zIndex: 1000, borderRadius: 0, margin: 0, border: 'none' } : {}),
+        }}
+      >
+        {loading && (
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '3rem', color: '#5B6B86' }}>
+            <div className="explore__loading-spinner" />
+            <p style={{ marginTop: '0.75rem' }}>Generando mappa concettuale...</p>
+          </div>
+        )}
 
-          {/* Error */}
-          {error && !loading && (
-            <div style={{ padding: '2rem', color: '#FF3B30', textAlign: 'center' }}>
-              <p>Errore: {error}</p>
-              <button className="concept-map-btn" onClick={fetchMap} style={{ marginTop: '0.75rem' }}>Riprova</button>
-            </div>
-          )}
+        {error && !loading && (
+          <div style={{ padding: '2rem', color: '#FF3B30', textAlign: 'center' }}>
+            <p>Errore: {error}</p>
+            <button className="concept-map-btn" onClick={() => loadMap(false)} style={{ marginTop: '0.75rem' }}>Riprova</button>
+          </div>
+        )}
 
-          {/* React Flow Graph */}
-          {hasGraph && (
-            <ReactFlow
-              nodes={nodes}
-              edges={edges}
-              onNodesChange={onNodesChange}
-              onEdgesChange={onEdgesChange}
-              nodeTypes={nodeTypes}
-              edgeTypes={edgeTypes}
-              defaultViewport={{ x: 0, y: 0, zoom: 1 }}
-              fitViewOptions={{ padding: 0.3 }}
-              minZoom={0.3}
-              maxZoom={3}
-              nodesDraggable
-              nodesConnectable={false}
-              elementsSelectable
-              onNodeMouseEnter={handleNodeEnter}
-              onNodeMouseLeave={handleNodeLeave}
-              onNodeClick={handleNodeClick}
-              onSelectionChange={handleSelectionChange}
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              onNodeDragStop={handleNodeDragStop as any}
-              proOptions={{ hideAttribution: true }}
-            >
-              <AutoFitView trigger={`${isFullscreen}-${nodes.length}`} />
-              <Background color="#E2E6ED" gap={20} size={1} />
-              <Controls
+        {hasGraph && (
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
+            defaultViewport={{ x: 0, y: 0, zoom: 1 }}
+            fitViewOptions={{ padding: 0.3 }}
+            minZoom={0.3}
+            maxZoom={3}
+            nodesDraggable
+            nodesConnectable={false}
+            elementsSelectable
+            onNodeMouseEnter={handleNodeEnter}
+            onNodeMouseLeave={handleNodeLeave}
+            onNodeClick={handleNodeClick}
+            onSelectionChange={handleSelectionChange}
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            onNodeDragStop={handleNodeDragStop as any}
+            proOptions={{ hideAttribution: true }}
+          >
+            <AutoFitView trigger={`${isFullscreen}-${nodes.length}`} />
+            <Background color="#E2E6ED" gap={20} size={1} />
+            <Controls style={{ background: '#FFFFFF', border: '1px solid #E2E6ED', borderRadius: 8 }} />
+            <MiniMap
+              style={{ background: '#F7F8FA', border: '1px solid #E2E6ED', borderRadius: 8 }}
+              nodeColor={(node) => (node.data as unknown as FlowNodeData | undefined)?.color ?? '#8895AD'}
+            />
+            <Panel position="top-right">
+              <button
+                onClick={() => setIsFullscreen(v => !v)}
                 style={{
-                  background: '#FFFFFF',
+                  background: 'rgba(255,255,255,0.88)',
+                  backdropFilter: 'blur(6px)',
                   border: '1px solid #E2E6ED',
                   borderRadius: 8,
+                  padding: '4px 9px',
+                  fontSize: 13,
+                  color: '#5B6B86',
+                  cursor: 'pointer',
+                  fontFamily: "'Space Grotesk','Segoe UI',sans-serif",
+                  lineHeight: 1,
+                  boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
                 }}
-              />
-              <MiniMap
-                style={{
-                  background: '#F7F8FA',
-                  border: '1px solid #E2E6ED',
-                  borderRadius: 8,
-                }}
-                nodeColor={(node) => {
-                  const d = node.data as ConceptNodeData | undefined;
-                  return d?.color ?? config.theme.defaultColor;
-                }}
-              />
-              <Panel position="top-right">
-                <button
-                  onClick={isFullscreen ? exitFullscreen : enterFullscreen}
-                  style={{
-                    background: 'rgba(255,255,255,0.88)',
-                    backdropFilter: 'blur(6px)',
-                    border: '1px solid #E2E6ED',
-                    borderRadius: 8,
-                    padding: '4px 9px',
-                    fontSize: 13,
-                    color: '#5B6B86',
-                    cursor: 'pointer',
-                    fontFamily: "'Space Grotesk','Segoe UI',sans-serif",
-                    lineHeight: 1,
-                    boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
-                  }}
-                  title={isFullscreen ? 'Esci da schermo intero (Esc)' : 'Schermo intero'}
-                >
-                  {isFullscreen ? '⤡' : '⤢'}
-                </button>
-              </Panel>
-            </ReactFlow>
-          )}
+                title={isFullscreen ? 'Esci da schermo intero (Esc)' : 'Schermo intero'}
+              >
+                {isFullscreen ? 'Riduci' : 'Espandi'}
+              </button>
+            </Panel>
+          </ReactFlow>
+        )}
 
-          {/* Stato vuoto dopo fetch senza errori né nodi */}
-          {!loading && !error && nodes.length === 0 && graphNodes.length === 0 && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#8895AD' }}>
-              <p>Nessun nodo disponibile. Riprova.</p>
-            </div>
-          )}
+        {!loading && !error && nodes.length === 0 && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#8895AD' }}>
+            <p>Nessun nodo disponibile. Riprova.</p>
+          </div>
+        )}
 
-          {/* Footer: versione + rigenera */}
+        {view && (
           <ConceptMapHeader
-            versions={versions}
-            conceptMapId={conceptMapId}
+            versions={view.versions}
+            conceptMapId={view.conceptMapId}
             loading={loading}
-            canRegenerate={!!currentTopicId}
+            canRegenerate={!!topicId}
             onVersionChange={loadVersion}
-            onRegenerate={regenerate}
+            onRegenerate={() => loadMap(true)}
           />
+        )}
+      </div>
+
+      <NodeSidebar node={sidebarNode} isOpen={sidebarNode !== null} onClose={closeSidebar}>
+        <div className="ns-section">
+          <h3 className="ns-section-title">Descrizione</h3>
+          <div className="ns-section-body">
+            {descLoading && (
+              <div className="ns-description-loading"><span>Generando descrizione...</span></div>
+            )}
+            {descError && (
+              <div className="ns-description-error">
+                <p className="ns-error-text">{descError}</p>
+                <button className="ns-retry-btn" onClick={() => sidebarNode && loadDescription(sidebarNode, false)}>Riprova</button>
+              </div>
+            )}
+            {!descLoading && !descError && description && (
+              <>
+                <div className="ns-description">
+                  <RenderTree nodes={description.descriptionBlocks} />
+                </div>
+                <button
+                  className="ns-retry-btn ns-regenerate-btn"
+                  onClick={() => sidebarNode && loadDescription(sidebarNode, true)}
+                  title="Genera una nuova descrizione per questo nodo"
+                >
+                  Rigenera descrizione
+                </button>
+              </>
+            )}
+            {!descLoading && !descError && !description && (
+              <p className="ns-description ns-description--empty">Nessuna descrizione disponibile.</p>
+            )}
+          </div>
         </div>
 
-      {/* Sidebar dettagli nodo — fuori dal container, overlay sull'intera pagina */}
-      <NodeSidebarConnector
-        rawNodes={rawData?.nodes ?? []}
-        rawEdges={rawData?.edges ?? []}
-        chatHistory={[]}
-        language={language}
-        detailLevel={detailLevel}
-        topic={topic ?? results?.text.slice(0, 80) ?? ''}
-        topicId={currentTopicId}
-        conceptMapId={conceptMapId}
-      />
-
-      {/* Legenda (visibile solo quando la mappa ha dati) */}
-      {!loading && !error && nodes.length > 0 && (
-        <Legend theme={config.theme} />
-      )}
-    </div>
-  );
-}
-
-// ============================================================
-// NodeSidebarConnector — Bridge tra rawData, chat e NodeSidebar
-// Inietta la sezione descrizione AI generata con contesto chat + parent.
-// ============================================================
-
-function NodeSidebarConnector({
-  rawNodes,
-  rawEdges,
-  chatHistory,
-  language,
-  detailLevel,
-  topic,
-  topicId,
-  conceptMapId,
-}: {
-  rawNodes: RawGraphNode[];
-  rawEdges: RawGraphEdge[];
-  chatHistory: ChatEntry[];
-  language: Language;
-  detailLevel: DetailLevel;
-  topic: string;
-  topicId: string | null;
-  conceptMapId: number | null;
-}) {
-  const derived = useNodeSidebarDerived(rawNodes, rawEdges);
-  const nodeData = derived.selectedNode?.data as ConceptNodeData | undefined;
-  const nodeId = derived.rawNode?.id ?? '';
-  const nodeLabel = nodeData?.label ?? '';
-
-  // Estrai i nodi parent (incoming edges) per il contesto AI
-  const parentNodes = useMemo(
-    () =>
-      derived.connectedEdges
-        .filter(e => e.direction === 'incoming')
-        .map(e => ({ label: e.otherNodeLabel, relation: e.relation })),
-    [derived.connectedEdges],
-  );
-
-  // Contesto chat: ultimi messaggi per dare continuità
-  const chatContext = useMemo(
-    () =>
-      chatHistory
-        .slice(-6)
-        .map(m => `${m.role === 'user' ? 'Utente' : 'Assistente'}: ${m.content}`)
-        .join('\n'),
-    [chatHistory],
-  );
-
-  const {
-    description,
-    isLoading: descLoading,
-    error: descError,
-    refetch,
-    regenerate: regenerateDesc,
-  } = useNodeDescription({
-    conceptMapId,
-    nodeId,
-    nodeLabel: nodeLabel || null,
-    nodeGroup: nodeData?.group ?? '',
-    topic: topic || '',
-    language,
-    detailLevel,
-    parentNodes,
-    chatContext,
-  });
-
-  // Chat del nodo: use page-level chat adapter with node context.
-  const nodeChatAdapter = usePageChatAdapter({
-    pageId: topicId ?? '',
-    pageTitle: nodeLabel ?? 'Node',
-  });
-
-  // Click su [[termine]] → invia come messaggio nella chat del nodo
-  const handleKeywordClick = nodeChatAdapter.onKeywordClick;
-
-  // Sezione AI che sovrascrive la "description" statica di default
-  const aiDescriptionSection: NodeDetailSection = {
-    id: 'description',
-    title: 'Descrizione',
-    render: () => (
-      <div className="ns-section-body">
-        {descLoading && (
-          <div className="ns-description-loading">
-            <span>Generando descrizione...</span>
-          </div>
-        )}
-        {descError && (
-          <div className="ns-description-error">
-            <p className="ns-error-text">{descError}</p>
-            <button className="ns-retry-btn" onClick={refetch}>
-              Riprova
-            </button>
-          </div>
-        )}
-        {!descLoading && !descError && description && (
-          <>
-            <div className="ns-description">
-              <FormattedText text={description} onKeywordClick={handleKeywordClick} />
+        {sidebarNode && sidebarNode.data.connections.length > 0 && (
+          <div className="ns-section">
+            <h3 className="ns-section-title">Connessioni</h3>
+            <div className="ns-section-body">
+              <ul className="ns-edge-list">
+                {sidebarNode.data.connections.map((c, i) => (
+                  <li key={i} className="ns-edge-item">
+                    <span className="ns-edge-direction">{c.direction === 'incoming' ? 'da' : 'verso'}</span>
+                    <span className="ns-edge-label">{c.relation}</span>
+                    <span className="ns-edge-node">{c.otherNodeLabel}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <button
-              className="ns-retry-btn ns-regenerate-btn"
-              onClick={regenerateDesc}
-              title="Genera una nuova descrizione per questo nodo"
-            >
-              Rigenera descrizione
-            </button>
-          </>
+          </div>
         )}
-        {!descLoading && !descError && !description && (
-          <p className="ns-description ns-description--empty">
-            Nessuna descrizione disponibile.
-          </p>
-        )}
-      </div>
-    ),
-  };
+      </NodeSidebar>
 
-  // Sezione chat: usa il componente <Chat> condiviso, identico ovunque
-  const chatSection: NodeDetailSection = {
-    id: 'node-chat',
-    title: 'Approfondimenti',
-    render: () => (
-      <div className="ns-section-body ns-chat-section">
-        <Chat adapter={nodeChatAdapter} className="chat--embedded" />
-      </div>
-    ),
-  };
-
-  return (
-    <NodeSidebar sections={[aiDescriptionSection, chatSection]} />
+      {!loading && !error && nodes.length > 0 && view && <Legend entries={view.legend} />}
+    </div>
   );
 }

@@ -1,13 +1,6 @@
-// ============================================================
-// ConceptMapHeader — Barra versione + rigenera (SRP)
-// Renderizzata sotto il canvas come footer.
-// ============================================================
-
-'use client';
-
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import type { ConceptMapVersion } from './useConceptMap';
+import type { ConceptMapVersion } from '@/types';
 
 export interface ConceptMapHeaderProps {
   versions: ConceptMapVersion[];
@@ -37,7 +30,6 @@ export default function ConceptMapHeader({
   const menuRef = useRef<HTMLUListElement>(null);
   const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
 
-  // Chiude al click fuori (trigger + menu sono entrambi "interni")
   useEffect(() => {
     if (!open) return;
     const onDocClick = (e: MouseEvent) => {
@@ -50,17 +42,10 @@ export default function ConceptMapHeader({
     return () => document.removeEventListener('mousedown', onDocClick);
   }, [open]);
 
-  // Calcola posizione menu all'apertura
   useEffect(() => {
     if (!open || !triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
-    setMenuStyle({
-      position: 'fixed',
-      top: rect.bottom + 4,
-      left: rect.left,
-      width: rect.width,
-      zIndex: 1200,
-    });
+    setMenuStyle({ position: 'fixed', top: rect.bottom + 4, left: rect.left, width: rect.width, zIndex: 1200 });
   }, [open]);
 
   const selected = versions.find(v => v.id === conceptMapId) ?? versions[0];
@@ -98,7 +83,7 @@ export default function ConceptMapHeader({
               </li>
             ))}
           </ul>,
-          document.body
+          document.body,
         )}
       </div>
       <button

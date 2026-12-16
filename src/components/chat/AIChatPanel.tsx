@@ -1,10 +1,8 @@
-'use client';
-
 import { useState, useRef, useEffect, useCallback, type FormEvent } from 'react';
 import { X, PaperPlaneRight, Check, Trash } from '@phosphor-icons/react';
 import { BlockPreview } from './BlockPreview';
 import type { ChatAdapter } from './types';
-import type { AIAction } from '@/lib/types/ai';
+import type { AIAction } from '@/types';
 
 interface Props {
   adapter: ChatAdapter;
@@ -19,16 +17,11 @@ const ACTION_LABELS: Record<AIAction, string> = {
   rewrite_selection: 'Selezione',
 };
 
-/**
- * AI Chat Panel — docked to the right of the page editor.
- * Single Responsibility: renders the AI panel UI only.
- * Depends on ChatAdapter abstraction (DIP).
- */
 export function AIChatPanel({ adapter, onClose }: Props) {
   const {
     history, isLoading, send,
     placeholder, emptyHint,
-    pendingOps = [], applyOps, discardOps,
+    pendingOps = [], preview, applyOps, discardOps,
     currentAction = 'chat', setAction,
   } = adapter;
 
@@ -52,7 +45,6 @@ export function AIChatPanel({ adapter, onClose }: Props) {
 
   return (
     <div className="ai-chat-panel">
-      {/* Header */}
       <div className="ai-chat-panel__header">
         <span className="ai-chat-panel__title">AI Assistant</span>
         <button className="ai-chat-panel__close" onClick={onClose} aria-label="Chiudi pannello AI">
@@ -60,25 +52,23 @@ export function AIChatPanel({ adapter, onClose }: Props) {
         </button>
       </div>
 
-      {/* Action mode selector */}
       {setAction && (
         <div className="ai-chat-panel__actions-bar" role="group" aria-label="Modalità AI">
           {(Object.keys(ACTION_LABELS) as AIAction[])
-        .filter(a => a !== 'rewrite_selection') // azione interna, non selezionabile dall'utente
-        .map(action => (
-            <button
-              key={action}
-              className={`ai-action-btn${currentAction === action ? ' ai-action-btn--active' : ''}`}
-              onClick={() => setAction(action)}
-              aria-pressed={currentAction === action}
-            >
-              {ACTION_LABELS[action]}
-            </button>
-          ))}
+            .filter(a => a !== 'rewrite_selection')
+            .map(action => (
+              <button
+                key={action}
+                className={`ai-action-btn${currentAction === action ? ' ai-action-btn--active' : ''}`}
+                onClick={() => setAction(action)}
+                aria-pressed={currentAction === action}
+              >
+                {ACTION_LABELS[action]}
+              </button>
+            ))}
         </div>
       )}
 
-      {/* Message history */}
       <div className="ai-chat-panel__messages">
         {history.length === 0 && !isLoading && (
           <p className="ai-chat-panel__empty">{emptyHint}</p>
@@ -96,10 +86,9 @@ export function AIChatPanel({ adapter, onClose }: Props) {
         <div ref={endRef} />
       </div>
 
-      {/* Block preview + apply/discard */}
       {hasPending && (
         <div className="ai-apply-bar">
-          <BlockPreview ops={pendingOps} />
+          {preview && <BlockPreview preview={preview} />}
           <div className="ai-apply-bar__buttons">
             <button
               className="ai-apply-btn"
@@ -123,7 +112,6 @@ export function AIChatPanel({ adapter, onClose }: Props) {
         </div>
       )}
 
-      {/* Input form */}
       <form className="ai-chat-panel__form" onSubmit={handleSubmit}>
         <input
           ref={inputRef}

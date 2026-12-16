@@ -1,6 +1,4 @@
-'use client';
-
-import { useRef, useEffect, KeyboardEvent } from 'react';
+import { useRef, useEffect, type KeyboardEvent } from 'react';
 
 interface Props {
   title: string;
@@ -15,8 +13,7 @@ export function PageTitle({ title, onChange, readOnly }: Props) {
     if (ref.current && ref.current.textContent !== title) {
       ref.current.textContent = title;
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [title]);
 
   function handleInput() {
     onChange(ref.current?.textContent ?? '');
@@ -25,8 +22,7 @@ export function PageTitle({ title, onChange, readOnly }: Props) {
   function handleKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key === 'Enter') {
       e.preventDefault();
-      // Move focus to first block
-      const firstBlock = document.querySelector<HTMLElement>('[data-block-id]');
+      const firstBlock = document.querySelector<HTMLElement>('[data-block-id] [contenteditable="true"]');
       firstBlock?.focus();
     }
   }

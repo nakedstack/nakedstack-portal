@@ -1,5 +1,3 @@
-'use client';
-
 import { useEffect, useRef } from 'react';
 
 const VERTEX_SHADER = `
@@ -18,7 +16,6 @@ uniform float u_time;
 uniform vec2 u_resolution;
 varying vec2 v_uv;
 
-// Noise functions
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
@@ -50,32 +47,27 @@ void main() {
   vec2 uv = v_uv;
   float t = u_time * 0.15;
 
-  // Flowing distortion
   vec2 distorted = uv;
   distorted.x += fbm(uv * 3.0 + vec2(t * 0.3, t * 0.2)) * 0.08;
   distorted.y += fbm(uv * 3.0 + vec2(t * 0.4, -t * 0.3)) * 0.08;
 
-  // Gradient layers
   float grad1 = sin(distorted.x * 4.0 + t * 0.5) * cos(distorted.y * 3.0 + t * 0.4);
   float grad2 = cos(distorted.y * 5.0 - t * 0.6) * sin(distorted.x * 3.5 + t * 0.35);
   float grad3 = fbm(distorted * 2.5 + t * 0.2);
 
-  // Color palette — deep tech blues & cyans
-  vec3 color1 = vec3(0.0, 0.41, 1.0);   // #0069FF blue
-  vec3 color2 = vec3(0.0, 0.71, 0.85);  // cyan
-  vec3 color3 = vec3(0.01, 0.11, 0.31); // navy
-  vec3 color4 = vec3(0.48, 0.38, 1.0);  // purple
+  vec3 color1 = vec3(0.0, 0.41, 1.0);
+  vec3 color2 = vec3(0.0, 0.71, 0.85);
+  vec3 color3 = vec3(0.01, 0.11, 0.31);
+  vec3 color4 = vec3(0.48, 0.38, 1.0);
 
   vec3 color = mix(color3, color1, grad1 * 0.5 + 0.5);
   color = mix(color, color2, grad2 * 0.4 + 0.4);
   color = mix(color, color4, grad3 * 0.3);
 
-  // Subtle vignette
   float vignette = 1.0 - length(v_uv - 0.5) * 1.2;
   vignette = smoothstep(0.0, 1.0, vignette);
   color *= mix(0.65, 1.0, vignette);
 
-  // Subtle grid lines
   vec2 grid = abs(fract(uv * 40.0) - 0.5);
   float gridLine = 1.0 - smoothstep(0.0, 0.02, min(grid.x, grid.y));
   color += gridLine * 0.03;
@@ -95,7 +87,6 @@ export default function ShaderBackground() {
     const gl = canvas.getContext('webgl');
     if (!gl) return;
 
-    // Compile shader
     function compileShader(type: number, source: string) {
       const shader = gl!.createShader(type)!;
       gl!.shaderSource(shader, source);
@@ -146,17 +137,13 @@ export default function ShaderBackground() {
 
     function render(now: number) {
       if (!canvas || !gl) return;
-
       resize();
-
       gl.useProgram(program);
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       gl.enableVertexAttribArray(aPosition);
       gl.vertexAttribPointer(aPosition, 2, gl.FLOAT, false, 0, 0);
-
       gl.uniform1f(uTime, (now - startTime) * 0.001);
       gl.uniform2f(uResolution, canvas.width, canvas.height);
-
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       animRef.current = requestAnimationFrame(render);
     }
@@ -172,11 +159,5 @@ export default function ShaderBackground() {
     };
   }, []);
 
-  return (
-    <canvas
-      ref={canvasRef}
-      className="shader-bg"
-      aria-hidden="true"
-    />
-  );
+  return <canvas ref={canvasRef} className="shader-bg" aria-hidden="true" />;
 }
