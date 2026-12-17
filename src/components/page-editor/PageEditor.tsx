@@ -97,7 +97,9 @@ export function PageEditor({ pageId }: Props) {
           {page.icon && <span className="page-editor__icon">{page.icon}</span>}
           <PageTitle title={page.title} onChange={updateTitle} />
         </div>
-        {!(preview && preview.action === 'rewrite') && (
+        {preview ? (
+          <AiPreviewOverlay preview={preview} />
+        ) : (
           <BlockList
             blocks={blocks}
             onUpdate={(id, patch) => {
@@ -111,7 +113,6 @@ export function PageEditor({ pageId }: Props) {
             onReorder={reorderBlocks}
           />
         )}
-        {preview && <AiPreviewOverlay preview={preview} />}
         {isEmpty && !preview && (
           <>
             <div className="page-editor__spacer" />

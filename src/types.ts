@@ -149,12 +149,23 @@ export interface AiBlockOp {
   afterId?: string | null;
 }
 
+/** Stato di un blocco nell'anteprima: invariato, aggiunto o modificato dall'AI. */
+export type AiPreviewChange = 'unchanged' | 'added' | 'modified';
+
+/** Blocco dell'anteprima: contenuto completo e stato rispetto alla pagina attuale. */
+export interface AiPreviewBlock {
+  id?: string | null;
+  type: BlockType;
+  content: BlockContent;
+  text: string;
+  change: AiPreviewChange;
+}
+
+/** Anteprima delle modifiche proposte dall'AI: la pagina completa come sara alla fine. */
 export interface AiPreview {
   action: 'append' | 'rewrite' | 'generate';
   title?: string | null;
-  label: string;
-  placement: string;
-  blocks: BlockDraft[];
+  blocks: AiPreviewBlock[];
 }
 
 /** Decisione presa da JEV sull'operazione AI da eseguire. */

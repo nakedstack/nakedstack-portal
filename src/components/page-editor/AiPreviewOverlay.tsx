@@ -1,10 +1,11 @@
-// Anteprima in pagina delle modifiche proposte dall'AI: i blocchi sono resi con gli
-// stessi componenti della pagina, gia disposti come saranno alla fine. Nessuna etichetta
-// o informazione aggiuntiva: solo il contenuto. I comandi Applica/Scarta vivono in una
-// barra fluttuante in basso al centro, al posto della chat.
+// Anteprima in pagina delle modifiche proposte dall'AI: la pagina completa come sara
+// alla fine, con i blocchi resi dagli stessi componenti della pagina. I blocchi invariati
+// restano normali; quelli aggiunti o modificati sono evidenziati sul posto (anche in mezzo
+// ai paragrafi). Nessuna etichetta o informazione aggiuntiva: solo il contenuto.
+// I comandi Applica/Scarta vivono in una barra fluttuante in basso al centro.
 
 import { Check, Trash } from '@phosphor-icons/react';
-import type { AiPreview, Block, BlockDraft } from '@/types';
+import type { AiPreview, AiPreviewBlock, Block } from '@/types';
 import { BLOCK_REGISTRY } from './registry';
 
 interface Props {
@@ -19,14 +20,14 @@ interface ActionsProps {
 
 const noop = () => {};
 
-function toBlock(draft: BlockDraft, index: number): Block {
+function toBlock(item: AiPreviewBlock, index: number): Block {
   return {
-    id: `ai-preview-${index}`,
+    id: item.id ?? `ai-preview-${index}`,
     page_id: 'ai-preview',
     parent_block_id: null,
-    type: draft.type,
-    content: draft.content ?? {},
-    text: draft.text ?? '',
+    type: item.type,
+    content: item.content ?? {},
+    text: item.text ?? '',
     position: index,
     createdAt: 0,
     updatedAt: 0,
@@ -42,14 +43,18 @@ export function AiPreviewOverlay({ preview }: Props) {
         <div className="page-title ai-preview__title">{preview.title}</div>
       )}
       <div className="ai-preview__blocks">
-        {preview.blocks.map((draft, i) => {
-          const Component = BLOCK_REGISTRY[draft.type];
+        {preview.blocks.map((item, i) => {
+          const Component = BLOCK_REGISTRY[item.type];
           if (!Component) return null;
+          const changed = item.change !== 'unchanged';
           return (
-            <div className="block-row" key={i}>
+            <div
+              className={`block-row${changed ? ` ai-preview__change ai-preview__change--${item.change}` : ''}`}
+              key={item.id ?? `new-${i}`}
+            >
               <div className="block-row__content">
                 <Component
-                  block={toBlock(draft, i)}
+                  block={toBlock(item, i)}
                   onUpdate={noop}
                   onDelete={noop}
                   onInsertAfter={noop}
