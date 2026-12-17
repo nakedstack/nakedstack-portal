@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import * as api from '@/api';
 import { usePagesStore } from '@/lib/pages-store';
 import { EmptyPageSuggestions } from './EmptyPageSuggestions';
-import { AiTriggerButton } from '@/components/chat/AiTriggerButton';
+import { AIChatPanel } from '@/components/chat/AIChatPanel';
+import { useGeneralAIAdapter } from '@/hooks/useGeneralAIAdapter';
 import { PageLayout } from '@/components/ui';
 import { pageTitleClassName } from './PageTitle';
 import { paragraphBlockClassName } from './blocks/ParagraphBlock';
@@ -13,7 +14,6 @@ interface CreateOptions {
   title?: string;
   text?: string;
   blockType?: BlockType;
-  openAi?: boolean;
   focus?: 'title' | 'block';
 }
 
@@ -25,6 +25,8 @@ export function EmptyPageDraft() {
   const blockRef = useRef<HTMLDivElement>(null);
   const creatingRef = useRef(false);
   const [creating, setCreating] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const aiAdapter = useGeneralAIAdapter();
 
   function currentTitle() {
     return titleRef.current?.textContent ?? '';
@@ -38,7 +40,7 @@ export function EmptyPageDraft() {
     if (creatingRef.current) return;
     const title = options.title?.trim() ?? '';
     const text = options.text?.trim() ?? '';
-    if (!title && !text && !options.blockType && !options.openAi) return;
+    if (!title && !text && !options.blockType) return;
 
     creatingRef.current = true;
     setCreating(true);
@@ -51,7 +53,7 @@ export function EmptyPageDraft() {
         await api.updateBlock(blockId, { text });
       }
       navigate(`/pages/${page.id}`, {
-        state: { focus: options.focus, openAi: options.openAi },
+        state: { focus: options.focus },
       });
     } catch (err) {
       console.error(err);
@@ -82,7 +84,8 @@ export function EmptyPageDraft() {
   }
 
   return (
-    <PageLayout ref={containerRef} bottom="compact" onBlur={handleBlur}>
+    <>
+      <PageLayout ref={containerRef} bottom="compact" onBlur={handleBlur}>
       <div className="mb-1">
         <div
           ref={titleRef}
@@ -111,9 +114,8 @@ export function EmptyPageDraft() {
       <EmptyPageSuggestions
         onInsertBlock={(type) => void createDraftPage({ title: currentTitle(), text: currentText(), blockType: type, focus: 'block' })}
       />
-      <AiTriggerButton
-        onClick={() => void createDraftPage({ title: currentTitle(), text: currentText(), openAi: true, focus: 'block' })}
-      />
-    </PageLayout>
+      </PageLayout>
+      <AIChatPanel adapter={aiAdapter} isOpen={aiOpen} onToggle={() => setAiOpen(v => !v)} />
+    </>
   );
 }

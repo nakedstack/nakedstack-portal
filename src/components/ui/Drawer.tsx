@@ -22,6 +22,8 @@ interface Props {
   children: ReactNode;
   footer?: ReactNode;
   side?: DrawerSide;
+  push?: boolean;
+  tone?: 'light' | 'dark';
   className?: string;
 }
 
@@ -33,6 +35,8 @@ export function Drawer({
   children,
   footer,
   side = 'right',
+  push = false,
+  tone = 'light',
   className,
 }: Props) {
   useEffect(() => {
@@ -44,28 +48,38 @@ export function Drawer({
     return () => document.removeEventListener('keydown', handleKey);
   }, [open, onClose]);
 
+  useEffect(() => {
+    if (!open || !push) return;
+    document.body.classList.add('drawer-push-open');
+    document.documentElement.style.setProperty('--drawer-width', '400px');
+    return () => {
+      document.body.classList.remove('drawer-push-open');
+      document.documentElement.style.removeProperty('--drawer-width');
+    };
+  }, [open, push]);
+
   if (!open) return null;
 
   return createPortal(
     <>
       <div
-        className="fixed inset-0 z-[400] bg-[rgba(3,27,78,0.2)]"
+        className={cn('fixed inset-0 z-[400] bg-[rgba(3,27,78,0.2)]', push && 'md:hidden')}
         onClick={onClose}
         aria-hidden
       />
       <aside
         className={cn(
-          'fixed top-0 z-[401] flex h-full w-full max-w-[400px] flex-col bg-white',
+          'fixed top-0 z-[401] flex h-full w-full max-w-[400px] flex-col', tone === 'dark' ? 'bg-ink' : 'bg-white',
           resolveVariants(drawerVariants, { side }),
           className,
         )}
         role="dialog"
-        aria-modal="true"
+        aria-modal={push ? undefined : true}
         aria-label={ariaLabel}
       >
         <div className="flex shrink-0 items-center justify-between px-4 py-2.5">
-          <div className="text-[0.85rem] font-semibold text-ink">{title}</div>
-          <IconButton label="Chiudi" variant="ghost" size="sm" onClick={onClose}>
+          <div className={`text-[0.85rem] font-semibold ${tone === 'dark' ? 'text-white' : 'text-ink'}`}>{title}</div>
+          <IconButton label="Chiudi" variant={tone === 'dark' ? 'ghostDark' : 'ghost'} size="sm" onClick={onClose}>
             <X size={14} weight="bold" />
           </IconButton>
         </div>

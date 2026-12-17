@@ -42,17 +42,30 @@ export function AIChatPanel({ adapter, isOpen, onToggle }: Props) {
   }, [input, isLoading, send]);
 
   if (!isOpen) {
-    return <AiTriggerButton onClick={onToggle} />;
+    return (
+      <>
+        <button
+          type="button"
+          className="fixed right-0 top-0 z-[300] h-full w-4 cursor-pointer border-none bg-ink transition-colors hover:bg-blue"
+          onClick={onToggle}
+          aria-label="Apri AI"
+          title="Apri AI"
+        />
+        <AiTriggerButton onClick={onToggle} />
+      </>
+    );
   }
 
   return (
     <Drawer
       open={isOpen}
       onClose={onToggle}
+      push
+      tone="dark"
       ariaLabel="Assistente AI"
       title={
         <span className="inline-flex items-center gap-2">
-          <Sparkle size={14} weight="fill" className="text-blue" />
+          <Sparkle size={14} weight="fill" className="text-[#7cc4ff]" />
           Assistente AI
         </span>
       }
@@ -68,10 +81,11 @@ export function AIChatPanel({ adapter, isOpen, onToggle }: Props) {
             autoComplete="off"
             aria-label={placeholder}
             className="h-11"
+            tone="dark"
           />
           <Button
             type="submit"
-            variant="primary"
+            variant="primaryOnDark"
             size="iconLg"
             disabled={isLoading || !input.trim()}
             aria-label="Invia"
@@ -83,20 +97,20 @@ export function AIChatPanel({ adapter, isOpen, onToggle }: Props) {
     >
       <div className="flex flex-1 flex-col gap-2 px-4 py-3">
         {history.length === 0 && !isLoading && (
-          <p className="m-0 px-2 py-3 text-center text-[0.82rem] leading-relaxed text-muted">
+          <p className="m-0 px-2 py-3 text-center text-[0.82rem] leading-relaxed text-white/60">
             {emptyHint}
           </p>
         )}
         {history.map((msg, i) => (
           <div
             key={i}
-            className={`${MSG_BASE}${msg.role === 'user' ? ' self-end bg-ink text-white' : ' self-start bg-paper text-ink'}`}
+            className={`${MSG_BASE}${msg.role === 'user' ? ' self-end bg-blue text-white' : ' self-start bg-white/10 text-white'}`}
           >
             {msg.content}
           </div>
         ))}
         {isLoading && (
-          <div className={`${MSG_BASE} self-start bg-paper italic text-faint`}>
+          <div className={`${MSG_BASE} self-start bg-white/10 italic text-white/60`}>
             Elaborando…
           </div>
         )}

@@ -2,12 +2,13 @@ import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import { cn } from './cn';
 import { resolveVariants } from './variants';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'ghostDark' | 'danger' | 'dangerGhost';
+export type ButtonVariant = 'primary' | 'primaryOnDark' | 'secondary' | 'ghost' | 'ghostDark' | 'danger' | 'dangerGhost';
 export type ButtonSize = 'sm' | 'md' | 'icon' | 'iconLg';
 
 export const buttonVariants = {
   variant: {
     primary: 'border-transparent bg-ink text-white hover:bg-blue',
+    primaryOnDark: 'border-transparent bg-blue text-white hover:bg-blue-dark',
     secondary: 'border-line bg-white text-ink hover:bg-paper',
     ghost: 'border-transparent bg-transparent text-muted hover:bg-paper hover:text-ink',
     ghostDark: 'border-transparent bg-transparent text-white/85 hover:bg-white/10 hover:text-white',
