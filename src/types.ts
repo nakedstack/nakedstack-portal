@@ -149,14 +149,21 @@ export interface AiBlockOp {
   afterId?: string | null;
 }
 
-export interface AiPreviewItem {
-  type: string;
-  text: string;
+export interface AiPreview {
+  action: 'append' | 'rewrite' | 'generate';
+  title?: string | null;
+  label: string;
+  placement: string;
+  blocks: BlockDraft[];
 }
 
-export interface AiPreview {
-  label: string;
-  items: AiPreviewItem[];
+/** Decisione presa da JEV sull'operazione AI da eseguire. */
+export interface AiDecision {
+  action: 'chat' | 'append' | 'rewrite' | 'generate';
+  newPageTitle?: string | null;
+  parentPageId?: string | null;
+  parentPageTitle?: string | null;
+  reason?: string | null;
 }
 
 export interface AiPageResponse {
@@ -165,9 +172,22 @@ export interface AiPageResponse {
   hasBlockChanges: boolean;
   inlineResult?: string | null;
   preview?: AiPreview | null;
+  decidedAction?: string | null;
+  decision?: AiDecision | null;
+  pageTitle?: string | null;
 }
 
-export type AIAction = 'chat' | 'generate' | 'append' | 'rewrite' | 'rewrite_selection';
+/** Risposta di POST /api/pages/{id}/ai/apply. */
+export interface ApplyAiResponse {
+  blocks: Block[];
+  isEmpty: boolean;
+  pageId: string;
+  pageCreated: boolean;
+  tree?: PageTreeNode[] | null;
+  favorites?: PageTreeNode[] | null;
+}
+
+export type AIAction = 'chat' | 'generate' | 'append' | 'rewrite' | 'rewrite_selection' | 'auto';
 
 export interface ChatEntry {
   role: 'user' | 'assistant';

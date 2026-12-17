@@ -1,4 +1,4 @@
-import type { AIAction, AiBlockOp, AiPreview, ChatEntry } from '@/types';
+import type { AiBlockOp, AiPreview, ChatEntry } from '@/types';
 
 export type { ChatEntry };
 
@@ -15,6 +15,4 @@ export interface ChatAdapter {
   preview?: AiPreview | null;
   applyOps?: () => void | Promise<void>;
   discardOps?: () => void;
-  currentAction?: AIAction;
-  setAction?: (action: AIAction) => void;
 }

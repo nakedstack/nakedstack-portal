@@ -1,29 +1,20 @@
 import { useState, useRef, useEffect, useCallback, type FormEvent } from 'react';
-import { X, PaperPlaneRight, Check, Trash } from '@phosphor-icons/react';
-import { BlockPreview } from './BlockPreview';
+import { X, PaperPlaneRight, Sparkle } from '@phosphor-icons/react';
 import type { ChatAdapter } from './types';
-import type { AIAction } from '@/types';
 
 interface Props {
   adapter: ChatAdapter;
-  onClose: () => void;
+  isOpen: boolean;
+  onToggle: () => void;
 }
 
-const ACTION_LABELS: Record<AIAction, string> = {
-  chat: 'Chat',
-  generate: 'Genera',
-  append: 'Aggiungi',
-  rewrite: 'Riscrivi',
-  rewrite_selection: 'Selezione',
-};
-
-export function AIChatPanel({ adapter, onClose }: Props) {
-  const {
-    history, isLoading, send,
-    placeholder, emptyHint,
-    pendingOps = [], preview, applyOps, discardOps,
-    currentAction = 'chat', setAction,
-  } = adapter;
+/**
+ * Chat AI fluttuante in basso al centro. Non espone scelte manuali:
+ * l'operazione (rispondere, aggiungere, riscrivere, creare una nuova pagina)
+ * e decisa da JEV lato backend. L'anteprima delle modifiche vive nella pagina.
+ */
+export function AIChatPanel({ adapter, isOpen, onToggle }: Props) {
+  const { history, isLoading, send, placeholder, emptyHint } = adapter;
 
   const [input, setInput] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
@@ -33,6 +24,10 @@ export function AIChatPanel({ adapter, onClose }: Props) {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [history, isLoading]);
 
+  useEffect(() => {
+    if (isOpen) inputRef.current?.focus();
+  }, [isOpen]);
+
   const handleSubmit = useCallback((e: FormEvent) => {
     e.preventDefault();
     const trimmed = input.trim();
@@ -41,82 +36,49 @@ export function AIChatPanel({ adapter, onClose }: Props) {
     setInput('');
   }, [input, isLoading, send]);
 
-  const hasPending = pendingOps.length > 0 && pendingOps.some(op => op.blocks.length > 0);
+  if (!isOpen) {
+    return (
+      <button className="ai-dock__pill" onClick={onToggle} aria-label="Apri AI">
+        <Sparkle size={16} weight="fill" />
+        Chiedi all&apos;AI
+      </button>
+    );
+  }
 
   return (
-    <div className="ai-chat-panel">
-      <div className="ai-chat-panel__header">
-        <span className="ai-chat-panel__title">AI Assistant</span>
-        <button className="ai-chat-panel__close" onClick={onClose} aria-label="Chiudi pannello AI">
+    <div className="ai-dock" role="dialog" aria-label="AI Assistant">
+      <div className="ai-dock__header">
+        <span className="ai-dock__title">
+          <Sparkle size={14} weight="fill" />
+          AI Assistant
+        </span>
+        <button className="ai-dock__close" onClick={onToggle} aria-label="Chiudi AI">
           <X size={14} weight="bold" />
         </button>
       </div>
 
-      {setAction && (
-        <div className="ai-chat-panel__actions-bar" role="group" aria-label="Modalità AI">
-          {(Object.keys(ACTION_LABELS) as AIAction[])
-            .filter(a => a !== 'rewrite_selection')
-            .map(action => (
-              <button
-                key={action}
-                className={`ai-action-btn${currentAction === action ? ' ai-action-btn--active' : ''}`}
-                onClick={() => setAction(action)}
-                aria-pressed={currentAction === action}
-              >
-                {ACTION_LABELS[action]}
-              </button>
-            ))}
-        </div>
-      )}
-
-      <div className="ai-chat-panel__messages">
+      <div className="ai-dock__messages">
         {history.length === 0 && !isLoading && (
-          <p className="ai-chat-panel__empty">{emptyHint}</p>
+          <p className="ai-dock__empty">{emptyHint}</p>
         )}
         {history.map((msg, i) => (
-          <div key={i} className={`ai-chat-panel__msg ai-chat-panel__msg--${msg.role}`}>
+          <div key={i} className={`ai-dock__msg ai-dock__msg--${msg.role}`}>
             {msg.content}
           </div>
         ))}
         {isLoading && (
-          <div className="ai-chat-panel__msg ai-chat-panel__msg--assistant ai-chat-panel__msg--loading">
+          <div className="ai-dock__msg ai-dock__msg--assistant ai-dock__msg--loading">
             Elaborando…
           </div>
         )}
         <div ref={endRef} />
       </div>
 
-      {hasPending && (
-        <div className="ai-apply-bar">
-          {preview && <BlockPreview preview={preview} />}
-          <div className="ai-apply-bar__buttons">
-            <button
-              className="ai-apply-btn"
-              onClick={applyOps}
-              disabled={isLoading}
-              aria-label="Applica blocchi alla pagina"
-            >
-              <Check size={14} weight="bold" />
-              Applica
-            </button>
-            <button
-              className="ai-discard-btn"
-              onClick={discardOps}
-              disabled={isLoading}
-              aria-label="Scarta modifiche"
-            >
-              <Trash size={14} />
-              Scarta
-            </button>
-          </div>
-        </div>
-      )}
-
-      <form className="ai-chat-panel__form" onSubmit={handleSubmit}>
+      <form className="ai-dock__form" onSubmit={handleSubmit}>
         <input
           ref={inputRef}
           type="text"
-          className="ai-chat-panel__input"
+          className="ai-dock__input"
           placeholder={placeholder}
           value={input}
           onChange={e => setInput(e.target.value)}
@@ -126,7 +88,7 @@ export function AIChatPanel({ adapter, onClose }: Props) {
         />
         <button
           type="submit"
-          className="ai-chat-panel__send"
+          className="ai-dock__send"
           disabled={isLoading || !input.trim()}
           aria-label="Invia"
         >

@@ -3,6 +3,7 @@
 
 import type {
   AiPageResponse,
+  ApplyAiResponse,
   Block,
   BlockContent,
   BlockDraft,
@@ -90,8 +91,8 @@ export const replaceBlocks = (pageId: string, blocks: BlockDraft[]) =>
 
 export const callPageAI = (pageId: string, payload: { message: string; action: string; history: ChatEntry[]; language?: string; detailLevel?: string }) =>
   post<AiPageResponse>(`/api/pages/${pageId}/ai`, payload);
-export const applyAiOps = (pageId: string, blockOps: unknown[]) =>
-  post<BlocksResponse>(`/api/pages/${pageId}/ai/apply`, { block_ops: blockOps });
+export const applyAiOps = (pageId: string, blockOps: unknown[], decision?: unknown) =>
+  post<ApplyAiResponse>(`/api/pages/${pageId}/ai/apply`, { block_ops: blockOps, decision });
 export const callInlineAI = (pageId: string, payload: { block_id: string; selected_text: string; action: string; custom_prompt?: string }) =>
   post<{ text: string }>(`/api/pages/${pageId}/ai/inline`, payload);
 export const callPageChat = (pageId: string, payload: { message: string; history: ChatEntry[]; language?: string; detailLevel?: string; pageTitle?: string }) =>
