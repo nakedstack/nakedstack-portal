@@ -95,7 +95,7 @@ export function PageEditor({ pageId }: Props) {
 
   return (
     <>
-      <div className={`page-editor flex flex-col${isEmpty ? ' page-editor--empty' : ''}`} ref={editorRef} onClick={handleEditorClick}>
+      <div className={`page-editor flex flex-col${isEmpty ? ' page-editor--empty pb-6' : ''}`} ref={editorRef} onClick={handleEditorClick}>
         <PageBreadcrumb ancestors={ancestors} current={page} />
         <div className="mb-1">
           {page.icon && <span className="page-editor__icon">{page.icon}</span>}
@@ -122,7 +122,6 @@ export function PageEditor({ pageId }: Props) {
             <div className="page-editor__spacer" />
             <EmptyPageSuggestions
               onInsertBlock={(type: BlockType) => insertBlockAfter('', type)}
-              onOpenAI={() => setAiOpen(true)}
             />
           </>
         )}

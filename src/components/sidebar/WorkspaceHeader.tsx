@@ -1,13 +1,9 @@
-﻿import { Link } from "react-router-dom";
-import { StackSimple } from "@phosphor-icons/react";
+import { Link } from "react-router-dom";
 
-/** Testata del workspace: il logo riporta alla landing page. */
+/** Testata del workspace: solo il nome dell'applicazione, senza logo. */
 export function WorkspaceHeader() {
   return (
     <Link to="/" className="workspace-header" aria-label="Torna alla home">
-      <div className="workspace-header__avatar" aria-hidden>
-        <StackSimple size={16} weight="bold" />
-      </div>
       <span className="workspace-header__name">nakedstack</span>
     </Link>
   );

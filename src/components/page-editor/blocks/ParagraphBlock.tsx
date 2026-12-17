@@ -3,7 +3,7 @@ import type { BlockComponentProps } from '@/types';
 
 // Stile condiviso del paragrafo (usato anche dalla bozza di pagina vuota).
 export const paragraphBlockClassName =
-  'block w-full outline-none border-none bg-transparent font-sans text-[0.98rem] leading-[1.75] text-ink caret-ink py-[0.2rem] break-words empty:before:content-[attr(data-placeholder)] empty:before:text-faint empty:before:pointer-events-none focus-visible:outline-none';
+  'block w-full outline-none border-none bg-transparent font-sans text-[0.98rem] leading-[1.75] text-ink caret-ink py-[0.2rem] break-words empty:focus:before:content-[attr(data-placeholder)] empty:focus:before:text-faint empty:focus:before:pointer-events-none focus-visible:outline-none';
 
 export function ParagraphBlock({ block, onUpdate, onDelete, onInsertAfter, readOnly }: BlockComponentProps) {
   const ref = useRef<HTMLDivElement>(null);

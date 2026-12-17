@@ -1,0 +1,22 @@
+nakedstack-web - Come avviare il frontend
+
+Prerequisiti
+- Node.js 20 o superiore
+- npm
+- Backend nakedstack-api in esecuzione (default http://localhost:5080)
+
+Configurazione
+1. Copiare .env.example in .env nella cartella nakedstack-web.
+2. Impostare VITE_API_URL (default http://localhost:5080).
+
+Avvio
+Dalla cartella nakedstack-web:
+  npm install
+  npm run dev
+
+La SPA e servita su http://localhost:3000.
+
+Altri comandi
+  npm run build      # typecheck + build di produzione
+  npm run preview    # anteprima della build
+  npm run typecheck  # solo controllo TypeScript

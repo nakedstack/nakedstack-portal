@@ -11,7 +11,7 @@ const DEFAULT_TITLE = 'Nuova pagina';
 
 // Stile condiviso del titolo pagina (usato anche dalla bozza di pagina vuota).
 export const pageTitleClassName =
-  'block w-full font-sans text-[2.75rem] font-bold text-ink leading-[1.15] tracking-[-0.03em] border-none outline-none bg-transparent resize-none p-0 m-0 mb-3 empty:before:content-[attr(data-placeholder)] empty:before:text-[#9aa7bd] empty:before:pointer-events-none focus:rounded-[6px] focus:shadow-[0_0_0_2px_var(--blue-soft)] focus-visible:outline-none max-md:text-[2rem]';
+  'block w-full font-sans text-[2.75rem] font-bold text-ink leading-[1.15] tracking-[-0.03em] border-none outline-none bg-transparent resize-none p-0 m-0 mb-3 empty:before:content-[attr(data-placeholder)] empty:before:text-[#9aa7bd] empty:before:pointer-events-none focus-visible:outline-none max-md:text-[2rem]';
 
 export function PageTitle({ title, onChange, readOnly }: Props) {
   const ref = useRef<HTMLDivElement>(null);

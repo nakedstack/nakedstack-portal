@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect, useCallback, type FormEvent } from 'react';
-import { X, PaperPlaneRight, Sparkle } from '@phosphor-icons/react';
+import { PaperPlaneRight, Sparkle } from '@phosphor-icons/react';
 import type { ChatAdapter } from './types';
+import { AiTriggerButton } from './AiTriggerButton';
+import { Button, Drawer, Input } from '@/components/ui';
 
 interface Props {
   adapter: ChatAdapter;
@@ -8,8 +10,11 @@ interface Props {
   onToggle: () => void;
 }
 
+const MSG_BASE =
+  'max-w-[85%] whitespace-pre-wrap break-words rounded-lg px-3 py-2 text-[0.85rem] leading-relaxed';
+
 /**
- * Chat AI fluttuante in basso al centro. Non espone scelte manuali:
+ * Chat AI in un modale laterale. Non espone scelte manuali:
  * l'operazione (rispondere, aggiungere, riscrivere, creare una nuova pagina)
  * e decisa da JEV lato backend. L'anteprima delle modifiche vive nella pagina.
  */
@@ -37,64 +42,65 @@ export function AIChatPanel({ adapter, isOpen, onToggle }: Props) {
   }, [input, isLoading, send]);
 
   if (!isOpen) {
-    return (
-      <button className="ai-dock__pill" onClick={onToggle} aria-label="Apri AI">
-        <Sparkle size={16} weight="fill" />
-        Chiedi all&apos;AI
-      </button>
-    );
+    return <AiTriggerButton onClick={onToggle} />;
   }
 
   return (
-    <div className="ai-dock" role="dialog" aria-label="Assistente AI">
-      <div className="ai-dock__header">
-        <span className="ai-dock__title">
-          <Sparkle size={14} weight="fill" />
+    <Drawer
+      open={isOpen}
+      onClose={onToggle}
+      ariaLabel="Assistente AI"
+      title={
+        <span className="inline-flex items-center gap-2">
+          <Sparkle size={14} weight="fill" className="text-blue" />
           Assistente AI
         </span>
-        <button className="ai-dock__close" onClick={onToggle} aria-label="Chiudi AI">
-          <X size={14} weight="bold" />
-        </button>
-      </div>
-
-      <div className="ai-dock__messages">
+      }
+      footer={
+        <form className="flex items-center gap-2" onSubmit={handleSubmit}>
+          <Input
+            ref={inputRef}
+            type="text"
+            placeholder={placeholder}
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            disabled={isLoading}
+            autoComplete="off"
+            aria-label={placeholder}
+          />
+          <Button
+            type="submit"
+            variant="primary"
+            size="icon"
+            disabled={isLoading || !input.trim()}
+            aria-label="Invia"
+          >
+            <PaperPlaneRight size={16} weight="duotone" />
+          </Button>
+        </form>
+      }
+    >
+      <div className="flex flex-1 flex-col gap-2 px-4 py-4">
         {history.length === 0 && !isLoading && (
-          <p className="ai-dock__empty">{emptyHint}</p>
+          <p className="m-0 px-2 py-3 text-center text-[0.82rem] leading-relaxed text-muted">
+            {emptyHint}
+          </p>
         )}
         {history.map((msg, i) => (
-          <div key={i} className={`ai-dock__msg ai-dock__msg--${msg.role}`}>
+          <div
+            key={i}
+            className={`${MSG_BASE}${msg.role === 'user' ? ' self-end bg-ink text-white' : ' self-start bg-paper text-ink'}`}
+          >
             {msg.content}
           </div>
         ))}
         {isLoading && (
-          <div className="ai-dock__msg ai-dock__msg--assistant ai-dock__msg--loading">
+          <div className={`${MSG_BASE} self-start bg-paper italic text-faint`}>
             Elaborando…
           </div>
         )}
         <div ref={endRef} />
       </div>
-
-      <form className="ai-dock__form" onSubmit={handleSubmit}>
-        <input
-          ref={inputRef}
-          type="text"
-          className="ai-dock__input"
-          placeholder={placeholder}
-          value={input}
-          onChange={e => setInput(e.target.value)}
-          disabled={isLoading}
-          autoComplete="off"
-          aria-label={placeholder}
-        />
-        <button
-          type="submit"
-          className="ai-dock__send"
-          disabled={isLoading || !input.trim()}
-          aria-label="Invia"
-        >
-          <PaperPlaneRight size={16} weight="duotone" />
-        </button>
-      </form>
-    </div>
+    </Drawer>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { X } from '@phosphor-icons/react';
+import { Button, Modal } from '@/components/ui';
 
 interface Props {
   open: boolean;
@@ -28,47 +28,24 @@ export function ConfirmModal({
     if (open) cancelRef.current?.focus();
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onCancel();
-    }
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, onCancel]);
-
-  if (!open) return null;
-
   return (
-    <div
-      className="modal-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-title"
-      onClick={onCancel}
-    >
-      <div className="modal" onClick={e => e.stopPropagation()}>
-        <div className="modal__header">
-          <h2 id="modal-title" className="modal__title">{title}</h2>
-          <button className="modal__close" onClick={onCancel} aria-label="Chiudi">
-            <X size={16} />
-          </button>
-        </div>
-
-        {message && <p className="modal__message">{message}</p>}
-
-        <div className="modal__actions">
-          <button ref={cancelRef} className="modal__btn modal__btn--cancel" onClick={onCancel}>
+    <Modal
+      open={open}
+      onClose={onCancel}
+      title={title}
+      ariaLabel={title}
+      footer={
+        <>
+          <Button ref={cancelRef} variant="secondary" size="sm" onClick={onCancel}>
             {cancelLabel}
-          </button>
-          <button
-            className={`modal__btn modal__btn--confirm${variant === 'danger' ? ' modal__btn--danger' : ''}`}
-            onClick={onConfirm}
-          >
+          </Button>
+          <Button variant={variant === 'danger' ? 'danger' : 'primary'} size="sm" onClick={onConfirm}>
             {confirmLabel}
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </>
+      }
+    >
+      {message && <p className="m-0">{message}</p>}
+    </Modal>
   );
 }

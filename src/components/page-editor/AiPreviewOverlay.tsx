@@ -50,7 +50,7 @@ export function AiPreviewOverlay({ preview }: Props) {
           const changed = item.change !== 'unchanged';
           return (
             <div
-              className={`block-row group relative flex items-start rounded-[6px] py-[0.15rem] transition-colors${changed ? ` ai-preview__change ai-preview__change--${item.change}` : ''}`}
+              className={`block-row group relative flex items-start rounded-[6px] py-[0.15rem]${changed ? ` ai-preview__change ai-preview__change--${item.change}` : ''}`}
               key={item.id ?? `new-${i}`}
             >
               <div className="block-row__content flex-1 min-w-0">

@@ -1,27 +1,43 @@
-import { useState, useRef, useEffect, type KeyboardEvent } from 'react';
+import { useState, useRef, useEffect, useMemo, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  CaretRight,
+  Code,
+  FileText,
+  Image as ImageIcon,
+  Info,
+  ListBullets,
+  ListNumbers,
+  Minus,
+  Quotes,
+  TextHOne,
+  TextHThree,
+  TextHTwo,
+  TextT,
+} from '@phosphor-icons/react';
 import type { BlockType } from '@/types';
+import { MenuItem, MenuSurface } from '@/components/ui';
 
 interface CommandItem {
   type: BlockType;
   label: string;
-  description: string;
-  icon: string;
+  icon: ReactNode;
 }
 
 const COMMANDS: CommandItem[] = [
-  { type: 'paragraph',          label: 'Testo',                description: 'Paragrafo semplice',        icon: 'T'  },
-  { type: 'heading_1',          label: 'Titolo 1',             description: 'Titolo grande',             icon: 'H1' },
-  { type: 'heading_2',          label: 'Titolo 2',             description: 'Titolo medio',              icon: 'H2' },
-  { type: 'heading_3',          label: 'Titolo 3',             description: 'Titolo piccolo',            icon: 'H3' },
-  { type: 'bulleted_list_item', label: 'Elenco puntato',       description: 'Lista non ordinata',        icon: '•'  },
-  { type: 'numbered_list_item', label: 'Elenco numerato',      description: 'Lista ordinata',            icon: '1.' },
-  { type: 'toggle',             label: 'Sezione richiudibile', description: 'Sezione comprimibile',      icon: '▸'  },
-  { type: 'code',               label: 'Codice',               description: 'Blocco di codice',          icon: '</>' },
-  { type: 'quote',              label: 'Citazione',            description: 'Testo citato',              icon: '"'  },
-  { type: 'callout',            label: 'Avviso',               description: 'Nota evidenziata',          icon: '!'  },
-  { type: 'divider',            label: 'Separatore',           description: 'Linea orizzontale',         icon: '—'  },
-  { type: 'image',              label: 'Immagine',             description: 'Inserisci un\'immagine',    icon: 'IMG' },
-  { type: 'subpage',            label: 'Sottopagina',          description: 'Collega una pagina figlia', icon: 'DOC' },
+  { type: 'paragraph', label: 'Testo', icon: <TextT size={16} /> },
+  { type: 'heading_1', label: 'Titolo 1', icon: <TextHOne size={16} /> },
+  { type: 'heading_2', label: 'Titolo 2', icon: <TextHTwo size={16} /> },
+  { type: 'heading_3', label: 'Titolo 3', icon: <TextHThree size={16} /> },
+  { type: 'bulleted_list_item', label: 'Elenco puntato', icon: <ListBullets size={16} /> },
+  { type: 'numbered_list_item', label: 'Elenco numerato', icon: <ListNumbers size={16} /> },
+  { type: 'toggle', label: 'Sezione richiudibile', icon: <CaretRight size={16} /> },
+  { type: 'code', label: 'Codice', icon: <Code size={16} /> },
+  { type: 'quote', label: 'Citazione', icon: <Quotes size={16} /> },
+  { type: 'callout', label: 'Avviso', icon: <Info size={16} /> },
+  { type: 'divider', label: 'Separatore', icon: <Minus size={16} /> },
+  { type: 'image', label: 'Immagine', icon: <ImageIcon size={16} /> },
+  { type: 'subpage', label: 'Sottopagina', icon: <FileText size={16} /> },
 ];
 
 interface Props {
@@ -31,57 +47,110 @@ interface Props {
   anchorRef: React.RefObject<HTMLElement | null>;
 }
 
+const MENU_WIDTH = 240;
+const MENU_MAX_HEIGHT = 320;
+const VIEWPORT_GAP = 8;
+const ANCHOR_GAP = 6;
+
 export function CommandMenu({ query, onSelect, onClose, anchorRef }: Props) {
   const [activeIndex, setActiveIndex] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const filtered = COMMANDS.filter(c =>
-    c.label.toLowerCase().includes(query.toLowerCase()) ||
-    c.description.toLowerCase().includes(query.toLowerCase()),
-  );
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return COMMANDS.filter(c => !q || c.label.toLowerCase().includes(q));
+  }, [query]);
 
   useEffect(() => setActiveIndex(0), [query]);
 
+  // Posiziona il menu sotto il blocco, tenendolo dentro la finestra.
   useEffect(() => {
-    if (!menuRef.current || !anchorRef.current) return;
-    const rect = anchorRef.current.getBoundingClientRect();
-    menuRef.current.style.top = `${rect.bottom + window.scrollY + 4}px`;
-    menuRef.current.style.left = `${rect.left + window.scrollX}px`;
-  }, [anchorRef]);
+    function updatePosition() {
+      const anchor = anchorRef.current;
+      const menu = menuRef.current;
+      if (!anchor || !menu) return;
+      const rect = anchor.getBoundingClientRect();
+      const menuHeight = menu.getBoundingClientRect().height || MENU_MAX_HEIGHT;
+      let top = rect.bottom + ANCHOR_GAP;
+      if (top + menuHeight > window.innerHeight - VIEWPORT_GAP) {
+        top = Math.max(VIEWPORT_GAP, rect.top - menuHeight - ANCHOR_GAP);
+      }
+      let left = rect.left;
+      if (left + MENU_WIDTH > window.innerWidth - VIEWPORT_GAP) {
+        left = Math.max(VIEWPORT_GAP, window.innerWidth - MENU_WIDTH - VIEWPORT_GAP);
+      }
+      menu.style.top = `${top}px`;
+      menu.style.left = `${left}px`;
+    }
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [anchorRef, query]);
 
-  function handleKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    if (e.key === 'ArrowDown')  { e.preventDefault(); setActiveIndex(i => Math.min(i + 1, filtered.length - 1)); }
-    if (e.key === 'ArrowUp')    { e.preventDefault(); setActiveIndex(i => Math.max(i - 1, 0)); }
-    if (e.key === 'Enter')      { e.preventDefault(); if (filtered[activeIndex]) onSelect(filtered[activeIndex].type); }
-    if (e.key === 'Escape')     { onClose(); }
-  }
+  // Navigazione da tastiera: il focus resta nel blocco, quindi ascoltiamo a livello documento.
+  useEffect(() => {
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setActiveIndex(i => Math.min(i + 1, filtered.length - 1));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActiveIndex(i => Math.max(i - 1, 0));
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (filtered[activeIndex]) onSelect(filtered[activeIndex].type);
+      } else if (e.key === 'Escape') {
+        onClose();
+      }
+    }
+    document.addEventListener('keydown', handleKey);
+    return () => document.removeEventListener('keydown', handleKey);
+  }, [filtered, activeIndex, onSelect, onClose]);
 
-  if (filtered.length === 0) return null;
+  // Chiude il menu cliccando fuori.
+  useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      const target = e.target as Node;
+      if (!menuRef.current?.contains(target) && !anchorRef.current?.contains(target)) {
+        onClose();
+      }
+    }
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [anchorRef, onClose]);
 
-  return (
-    <div
+  const menu = (
+    <MenuSurface
       ref={menuRef}
-      className="command-menu"
+      variant="light"
+      className="fixed z-[300] w-[240px] max-h-[320px]"
       role="listbox"
-      tabIndex={-1}
-      onKeyDown={handleKeyDown}
     >
-      {filtered.map((item, i) => (
-        <div
-          key={item.type}
-          role="option"
-          aria-selected={i === activeIndex}
-          className={`command-menu__item${i === activeIndex ? ' command-menu__item--active' : ''}`}
-          onMouseEnter={() => setActiveIndex(i)}
-          onClick={() => onSelect(item.type)}
-        >
-          <span className="command-menu__icon">{item.icon}</span>
-          <div className="command-menu__text">
-            <span className="command-menu__label">{item.label}</span>
-            <span className="command-menu__desc">{item.description}</span>
-          </div>
-        </div>
-      ))}
-    </div>
+      <div className="min-h-0 flex-1 overflow-y-auto p-1">
+        {filtered.length === 0 ? (
+          <div className="px-2.5 py-3 text-center text-[0.8rem] text-faint">Nessun risultato</div>
+        ) : (
+          filtered.map((item, index) => (
+            <MenuItem
+              key={item.type}
+              variant="light"
+              active={index === activeIndex}
+              icon={item.icon}
+              label={item.label}
+              role="option"
+              aria-selected={index === activeIndex}
+              onMouseEnter={() => setActiveIndex(index)}
+              onClick={() => onSelect(item.type)}
+            />
+          ))
+        )}
+      </div>
+    </MenuSurface>
   );
+
+  return createPortal(menu, document.body);
 }
