@@ -1,25 +1,30 @@
-import { Suspense, type ReactNode } from 'react';
-import { useLocation } from 'react-router-dom';
-import { Sidebar } from '@/components/sidebar/Sidebar';
-import HeaderBar from '@/components/HeaderBar';
-import { NavProvider, useNav } from '@/lib/nav-context';
-import { PagesStoreProvider } from '@/lib/pages-store';
+import { Suspense, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
+import { Sidebar } from "@/components/sidebar/Sidebar";
+import HeaderBar from "@/components/HeaderBar";
+import { NavProvider, useNav } from "@/lib/nav-context";
+import { PagesStoreProvider } from "@/lib/pages-store";
 
 function AppShellInner({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const { sidebarWidth } = useNav();
-  const isHome = pathname === '/';
-  const isPages = pathname.startsWith('/pages');
-  const isFullEditor = isPages || pathname === '/trash';
+  const isHome = pathname === "/";
+  const isPages = pathname.startsWith("/pages");
+  const isFullEditor = isPages || pathname === "/trash";
+
+  if (isHome) {
+    return <>{children}</>;
+  }
 
   return (
     <>
-      {!isHome && <Suspense fallback={null}><Sidebar /></Suspense>}
-      <main
-        className={`main-content${isHome ? ' main-content--full' : ''}`}
-        style={!isHome ? { marginLeft: sidebarWidth } : undefined}
-      >
-        {!isPages && !isHome && <HeaderBar title="nakedstack" />}
+      <Suspense fallback={null}>
+        <Sidebar />
+      </Suspense>
+      <main className="main-content" style={{ marginLeft: sidebarWidth }}>
+        {!isPages && (
+          <HeaderBar title={pathname === "/trash" ? "Cestino" : "nakedstack"} />
+        )}
         {isFullEditor ? children : <div className="content">{children}</div>}
       </main>
     </>

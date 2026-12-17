@@ -56,7 +56,7 @@ export function BlockRow({ block, onUpdate, onDelete, onInsertAfter, onConvertTy
   }
 
   return (
-    <div className="block-row" data-block-id={block.id} onKeyDownCapture={handleKeyDownCapture}>
+    <div className="block-row group relative flex items-start rounded-[6px] py-[0.15rem] transition-colors hover:bg-[rgba(3,27,78,0.02)] focus-within:bg-[rgba(3,27,78,0.02)]" data-block-id={block.id} onKeyDownCapture={handleKeyDownCapture}>
       {!readOnly && (
         <BlockHandle
           onDelete={() => onDelete(block.id)}
@@ -66,7 +66,7 @@ export function BlockRow({ block, onUpdate, onDelete, onInsertAfter, onConvertTy
           setDragActivatorRef={setDragActivatorRef}
         />
       )}
-      <div className="block-row__content" ref={el => { blockRef.current = el; }}>
+      <div className="block-row__content flex-1 min-w-0" ref={el => { blockRef.current = el; }}>
         <BlockComponent
           block={block}
           onUpdate={onUpdate}

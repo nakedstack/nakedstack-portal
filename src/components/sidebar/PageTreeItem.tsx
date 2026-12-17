@@ -70,7 +70,7 @@ export function PageTreeItem({ node, depth, onCreateChild, onUpdate, onDelete, o
 
   async function handleAddChild(e: React.MouseEvent) {
     e.stopPropagation();
-    const { page } = await onCreateChild({ title: 'Untitled', parent_id: node.id });
+    const { page } = await onCreateChild({ title: 'Nuova pagina', parent_id: node.id });
     expandPath([node.id]);
     navigate(`/pages/${page.id}`);
   }

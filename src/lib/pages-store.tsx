@@ -39,7 +39,7 @@ export function PagesStoreProvider({ children }: { children: ReactNode }) {
       setFavorites(data.favorites);
       setError(null);
     } catch {
-      setError('Failed to load pages');
+      setError('Impossibile caricare le pagine');
     } finally {
       setLoading(false);
     }

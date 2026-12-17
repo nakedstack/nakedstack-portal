@@ -26,7 +26,7 @@ export function usePageEditor(pageId: string) {
         setIsEmpty(data.isEmpty);
         setError(null);
       })
-      .catch(() => { if (!cancelled) setError('Failed to load page'); })
+      .catch(() => { if (!cancelled) setError('Impossibile caricare la pagina'); })
       .finally(() => { if (!cancelled) setLoading(false); });
 
     return () => { cancelled = true; };

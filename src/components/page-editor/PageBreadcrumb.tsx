@@ -11,7 +11,7 @@ export function PageBreadcrumb({ ancestors, current }: Props) {
   if (ancestors.length === 0) return null;
 
   return (
-    <nav className="page-breadcrumb" aria-label="Page path">
+    <nav className="page-breadcrumb" aria-label="Percorso pagina">
       {ancestors.map(page => (
         <span key={page.id} className="page-breadcrumb__item">
           <Link to={`/pages/${page.id}`} className="page-breadcrumb__link">

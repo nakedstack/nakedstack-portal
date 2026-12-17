@@ -51,8 +51,6 @@ Apply these rules whenever you write or touch TypeScript/TSX code in this projec
 
 ---
 
----
-
 ## Commenti — sempre in italiano
 - Scrivi tutti i nuovi commenti in italiano.
 - Se durante le modifiche trovi commenti in inglese nel codice che stai toccando, traducili in italiano.
@@ -60,12 +58,11 @@ Apply these rules whenever you write or touch TypeScript/TSX code in this projec
 
 ## Stile del codice — correggi mentre lavori
 - Se il file che stai modificando ha stile incoerente (indentazione, spaziatura, virgolette, ordine degli import), correggilo.
-- Applica le regole ESLint del progetto (`eslint.config.mjs`).
-- Usa sempre le variabili SCSS da `_variables.scss` nei file `.scss` — non inserire valori hardcoded.
+- Usa il foglio di stile unico `src/styles/styles.css`; non creare file di stile per pagina o componente.
 - Mantieni gli import ordinati: librerie esterne prima, poi interni, poi tipi.
 
 ## Convenzioni del progetto — aggiorna o crea
-- Se durante il lavoro emerge un nuovo pattern consolidato (naming, struttura file, approccio architetturale), aggiornalo in `copilot-instructions.md`.
+- Se durante il lavoro emerge un nuovo pattern consolidato (naming, struttura file, approccio architetturale), aggiornalo in `.github/copilot-instructions.md`.
 - Se la convenzione non esiste ancora, creala: non lasciare pattern impliciti.
 - Se una convenzione esistente e diventata obsoleta o errata rispetto al codice attuale, correggila.
 - Esempi di quando aggiornare: nuovo tipo di hook introdotto, nuova struttura cartelle stabilita, nuova regola di naming per componenti, nuova strategia di gestione stato.

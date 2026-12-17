@@ -26,3 +26,19 @@ export const BLOCK_REGISTRY: Record<BlockType, FC<BlockComponentProps>> = {
   callout: CalloutBlock,
   image: ImageBlock,
 };
+
+export const BLOCK_LABELS: Record<BlockType, string> = {
+  paragraph: 'Testo',
+  heading_1: 'Titolo 1',
+  heading_2: 'Titolo 2',
+  heading_3: 'Titolo 3',
+  bulleted_list_item: 'Elenco puntato',
+  numbered_list_item: 'Elenco numerato',
+  toggle: 'Sezione richiudibile',
+  code: 'Codice',
+  divider: 'Separatore',
+  quote: 'Citazione',
+  subpage: 'Sottopagina',
+  callout: 'Avviso',
+  image: 'Immagine',
+};

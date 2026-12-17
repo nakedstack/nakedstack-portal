@@ -1,6 +1,10 @@
 import { useRef, useEffect, type KeyboardEvent } from 'react';
 import type { BlockComponentProps } from '@/types';
 
+// Stile condiviso del paragrafo (usato anche dalla bozza di pagina vuota).
+export const paragraphBlockClassName =
+  'block w-full outline-none border-none bg-transparent font-sans text-[0.98rem] leading-[1.75] text-ink caret-ink py-[0.2rem] break-words empty:before:content-[attr(data-placeholder)] empty:before:text-faint empty:before:pointer-events-none focus-visible:outline-none';
+
 export function ParagraphBlock({ block, onUpdate, onDelete, onInsertAfter, readOnly }: BlockComponentProps) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -22,7 +26,7 @@ export function ParagraphBlock({ block, onUpdate, onDelete, onInsertAfter, readO
   return (
     <div
       ref={ref}
-      className="block-paragraph"
+      className={`block-paragraph ${paragraphBlockClassName}`}
       contentEditable={!readOnly}
       suppressContentEditableWarning
       onInput={handleInput}

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { usePageEditor } from '@/hooks/usePageEditor';
 import { usePageAncestors } from '@/hooks/usePageAncestors';
 import { usePageAIAdapter } from '@/hooks/usePageAIAdapter';
@@ -41,7 +41,9 @@ export function PageEditor({ pageId }: Props) {
   const { applyTree } = usePagesStore();
   const { expandPath } = useNav();
   const navigate = useNavigate();
-  const [aiOpen, setAiOpen] = useState(false);
+  const location = useLocation();
+  const focusTarget = (location.state as { focus?: 'title' | 'block' } | null)?.focus;
+  const [aiOpen, setAiOpen] = useState(() => Boolean((location.state as { openAi?: boolean } | null)?.openAi));
   const editorRef = useRef<HTMLDivElement>(null);
 
   const handlePageCreated = useCallback((newPageId: string, tree: PageTreeNode[], favorites: PageTreeNode[]) => {
@@ -72,9 +74,11 @@ export function PageEditor({ pageId }: Props) {
   useEffect(() => { didAutoFocus.current = false; }, [pageId]);
   useEffect(() => {
     if (loading || didAutoFocus.current || !editorRef.current) return;
-    const editable = editorRef.current.querySelector<HTMLElement>('[contenteditable="true"]');
-    if (editable) { editable.focus(); didAutoFocus.current = true; }
-  }, [loading, pageId]);
+    const titleEl = editorRef.current.querySelector<HTMLElement>('.page-title');
+    const firstBlock = editorRef.current.querySelector<HTMLElement>('[data-block-id] [contenteditable="true"]');
+    const target = focusTarget === 'block' ? firstBlock : titleEl;
+    if (target) { target.focus(); didAutoFocus.current = true; }
+  }, [loading, pageId, focusTarget]);
 
   function handleEditorClick(e: React.MouseEvent<HTMLDivElement>) {
     const target = e.target as HTMLElement;
@@ -84,16 +88,16 @@ export function PageEditor({ pageId }: Props) {
     last?.focus();
   }
 
-  if (loading) return <div className="page-editor__loading">Loading…</div>;
-  if (error || !page) return <div className="page-editor__error">{error ?? 'Page not found'}</div>;
+  if (loading) return <div className="page-editor__loading">Caricamento…</div>;
+  if (error || !page) return <div className="page-editor__error">{error ?? 'Pagina non trovata'}</div>;
 
   const preview = aiAdapter.preview ?? null;
 
   return (
     <>
-      <div className={`page-editor${isEmpty ? ' page-editor--empty' : ''}`} ref={editorRef} onClick={handleEditorClick}>
+      <div className={`page-editor flex flex-col${isEmpty ? ' page-editor--empty' : ''}`} ref={editorRef} onClick={handleEditorClick}>
         <PageBreadcrumb ancestors={ancestors} current={page} />
-        <div className="page-editor__header">
+        <div className="mb-1">
           {page.icon && <span className="page-editor__icon">{page.icon}</span>}
           <PageTitle title={page.title} onChange={updateTitle} />
         </div>

@@ -9,19 +9,19 @@ interface CommandItem {
 }
 
 const COMMANDS: CommandItem[] = [
-  { type: 'paragraph',          label: 'Text',           description: 'Plain paragraph',         icon: 'T'  },
-  { type: 'heading_1',          label: 'Heading 1',      description: 'Large heading',            icon: 'H1' },
-  { type: 'heading_2',          label: 'Heading 2',      description: 'Medium heading',           icon: 'H2' },
-  { type: 'heading_3',          label: 'Heading 3',      description: 'Small heading',            icon: 'H3' },
-  { type: 'bulleted_list_item', label: 'Bulleted list',  description: 'Unordered list',           icon: '•'  },
-  { type: 'numbered_list_item', label: 'Numbered list',  description: 'Ordered list',             icon: '1.' },
-  { type: 'toggle',             label: 'Toggle',         description: 'Collapsible section',      icon: '▸'  },
-  { type: 'code',               label: 'Code',           description: 'Code block',               icon: '</>' },
-  { type: 'quote',              label: 'Quote',          description: 'Quoted text',              icon: '"'  },
-  { type: 'callout',            label: 'Callout',        description: 'Highlighted note',         icon: '!'  },
-  { type: 'divider',            label: 'Divider',        description: 'Horizontal rule',          icon: '—'  },
-  { type: 'image',              label: 'Image',          description: 'Embed an image',           icon: 'IMG' },
-  { type: 'subpage',            label: 'Subpage',        description: 'Link to a child page',     icon: 'DOC' },
+  { type: 'paragraph',          label: 'Testo',                description: 'Paragrafo semplice',        icon: 'T'  },
+  { type: 'heading_1',          label: 'Titolo 1',             description: 'Titolo grande',             icon: 'H1' },
+  { type: 'heading_2',          label: 'Titolo 2',             description: 'Titolo medio',              icon: 'H2' },
+  { type: 'heading_3',          label: 'Titolo 3',             description: 'Titolo piccolo',            icon: 'H3' },
+  { type: 'bulleted_list_item', label: 'Elenco puntato',       description: 'Lista non ordinata',        icon: '•'  },
+  { type: 'numbered_list_item', label: 'Elenco numerato',      description: 'Lista ordinata',            icon: '1.' },
+  { type: 'toggle',             label: 'Sezione richiudibile', description: 'Sezione comprimibile',      icon: '▸'  },
+  { type: 'code',               label: 'Codice',               description: 'Blocco di codice',          icon: '</>' },
+  { type: 'quote',              label: 'Citazione',            description: 'Testo citato',              icon: '"'  },
+  { type: 'callout',            label: 'Avviso',               description: 'Nota evidenziata',          icon: '!'  },
+  { type: 'divider',            label: 'Separatore',           description: 'Linea orizzontale',         icon: '—'  },
+  { type: 'image',              label: 'Immagine',             description: 'Inserisci un\'immagine',    icon: 'IMG' },
+  { type: 'subpage',            label: 'Sottopagina',          description: 'Collega una pagina figlia', icon: 'DOC' },
 ];
 
 interface Props {

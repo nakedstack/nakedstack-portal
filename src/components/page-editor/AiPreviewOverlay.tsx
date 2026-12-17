@@ -7,6 +7,7 @@
 import { Check, Trash } from '@phosphor-icons/react';
 import type { AiPreview, AiPreviewBlock, Block } from '@/types';
 import { BLOCK_REGISTRY } from './registry';
+import { pageTitleClassName } from './PageTitle';
 
 interface Props {
   preview: AiPreview;
@@ -40,7 +41,7 @@ export function AiPreviewOverlay({ preview }: Props) {
   return (
     <div className={`ai-preview ai-preview--${preview.action}`} role="region" aria-label="Anteprima modifiche AI">
       {preview.action === 'generate' && preview.title && (
-        <div className="page-title ai-preview__title">{preview.title}</div>
+        <div className={`page-title ai-preview__title ${pageTitleClassName}`}>{preview.title}</div>
       )}
       <div className="ai-preview__blocks">
         {preview.blocks.map((item, i) => {
@@ -49,10 +50,10 @@ export function AiPreviewOverlay({ preview }: Props) {
           const changed = item.change !== 'unchanged';
           return (
             <div
-              className={`block-row${changed ? ` ai-preview__change ai-preview__change--${item.change}` : ''}`}
+              className={`block-row group relative flex items-start rounded-[6px] py-[0.15rem] transition-colors${changed ? ` ai-preview__change ai-preview__change--${item.change}` : ''}`}
               key={item.id ?? `new-${i}`}
             >
-              <div className="block-row__content">
+              <div className="block-row__content flex-1 min-w-0">
                 <Component
                   block={toBlock(item, i)}
                   onUpdate={noop}

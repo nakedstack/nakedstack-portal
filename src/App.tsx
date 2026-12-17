@@ -4,7 +4,6 @@ import HomePage from './pages/HomePage';
 import PagesIndex from './pages/PagesIndex';
 import PageRoute from './pages/PageRoute';
 import TrashPage from './pages/TrashPage';
-import DesignSystemPage from './pages/DesignSystemPage';
 
 export default function App() {
   return (
@@ -14,7 +13,6 @@ export default function App() {
         <Route path="/pages" element={<PagesIndex />} />
         <Route path="/pages/:id" element={<PageRoute />} />
         <Route path="/trash" element={<TrashPage />} />
-        <Route path="/design-system" element={<DesignSystemPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AppShell>

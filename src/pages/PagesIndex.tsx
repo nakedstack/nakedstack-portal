@@ -1,10 +1,11 @@
-import { useEffect } from 'react';
+﻿import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { usePagesStore } from '@/lib/pages-store';
+import { EmptyPageDraft } from '@/components/page-editor/EmptyPageDraft';
 
 export default function PagesIndex() {
   const navigate = useNavigate();
-  const { tree, loading, createPage } = usePagesStore();
+  const { tree, loading } = usePagesStore();
 
   useEffect(() => {
     if (loading) return;
@@ -13,20 +14,7 @@ export default function PagesIndex() {
     }
   }, [tree, loading, navigate]);
 
-  async function handleCreate() {
-    const { page } = await createPage({ title: 'Getting Started' });
-    navigate(`/pages/${page.id}`);
-  }
+  if (loading) return <div className="page-editor__loading">Caricamento…</div>;
 
-  if (loading) return <div className="pages-index__loading">Loading…</div>;
-
-  return (
-    <div className="pages-index">
-      <h1>Welcome to Nakedstack</h1>
-      <p>You have no pages yet.</p>
-      <button className="pages-index__cta" onClick={handleCreate}>
-        Create your first page
-      </button>
-    </div>
-  );
+  return <EmptyPageDraft />;
 }

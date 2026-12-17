@@ -56,7 +56,7 @@ export default function ConceptMap({ topicId, topic, language = 'it', detailLeve
       const data = await api.generateConceptMap({ topic, topicId, language, regenerate });
       setView(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load concept map');
+      setError(err instanceof Error ? err.message : 'Impossibile caricare la mappa concettuale');
     } finally {
       setLoading(false);
     }
@@ -72,7 +72,7 @@ export default function ConceptMap({ topicId, topic, language = 'it', detailLeve
     try {
       setView(await api.fetchConceptMapVersion(id, topicId, language));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load version');
+      setError(err instanceof Error ? err.message : 'Impossibile caricare la versione');
     } finally {
       setLoading(false);
     }

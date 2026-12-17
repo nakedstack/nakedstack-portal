@@ -46,11 +46,11 @@ export function AIChatPanel({ adapter, isOpen, onToggle }: Props) {
   }
 
   return (
-    <div className="ai-dock" role="dialog" aria-label="AI Assistant">
+    <div className="ai-dock" role="dialog" aria-label="Assistente AI">
       <div className="ai-dock__header">
         <span className="ai-dock__title">
           <Sparkle size={14} weight="fill" />
-          AI Assistant
+          Assistente AI
         </span>
         <button className="ai-dock__close" onClick={onToggle} aria-label="Chiudi AI">
           <X size={14} weight="bold" />

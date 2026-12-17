@@ -4,7 +4,7 @@ import { FileText } from '@phosphor-icons/react';
 
 export function SubpageBlock({ block }: BlockComponentProps) {
   const pageId = block.content.page_id;
-  const title = block.text || 'Untitled';
+  const title = block.text || 'Senza titolo';
 
   if (!pageId) return null;
 
