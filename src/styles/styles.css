@@ -1992,8 +1992,15 @@ hr {
   margin: 0.25rem 0;
 }
 .block-callout__icon {
-  font-size: 1.2rem;
-  line-height: 1.7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-top: 0.15rem;
+  border-radius: 8px;
+  background: #E5F0FF;
+  color: #0069FF;
   flex-shrink: 0;
 }
 .block-callout__text {

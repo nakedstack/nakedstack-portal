@@ -1,9 +1,9 @@
 import { useRef, useEffect, type KeyboardEvent } from 'react';
 import type { BlockComponentProps } from '@/types';
+import { CalloutIcon } from './CalloutIcon';
 
 export function CalloutBlock({ block, onUpdate, onDelete, onInsertAfter, readOnly }: BlockComponentProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const icon = block.content.icon ?? '';
 
   useEffect(() => {
     if (ref.current && ref.current.textContent !== block.text) {
@@ -22,7 +22,7 @@ export function CalloutBlock({ block, onUpdate, onDelete, onInsertAfter, readOnl
 
   return (
     <div className="block-callout" data-block-id={block.id}>
-      <span className="block-callout__icon" aria-hidden>{icon}</span>
+      <span className="block-callout__icon" aria-hidden><CalloutIcon name={block.content.icon} /></span>
       <div
         ref={ref}
         className="block-callout__text"
