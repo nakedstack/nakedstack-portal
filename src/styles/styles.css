@@ -355,12 +355,12 @@ textarea:focus-visible,
     background: #f5f7fa;
     transition: margin-right 0.2s ease;
 }
-body.drawer-push-open .main-content {
-    margin-right: var(--drawer-width, 400px);
+body.drawer-push .main-content {
+    margin-right: var(--drawer-width, 16px);
 }
 
 @media (max-width: 767px) {
-    body.drawer-push-open .main-content {
+    body.drawer-push .main-content {
         margin-right: 0;
     }
 }
