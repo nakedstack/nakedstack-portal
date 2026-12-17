@@ -12,7 +12,7 @@ export function AiTriggerButton({ onClick }: Props) {
       variant="primary"
       size="md"
       icon={<Sparkle size={16} weight="fill" />}
-      className="fixed bottom-6 right-6 z-[300]"
+      className="fixed bottom-6 right-6 z-[300] h-11"
       onClick={onClick}
       aria-label="Apri AI"
     >

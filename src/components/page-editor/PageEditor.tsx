@@ -10,6 +10,8 @@ import { useNav } from '@/lib/nav-context';
 import { AIChatPanel } from '@/components/chat/AIChatPanel';
 import { SelectionToolbar } from './SelectionToolbar';
 import { PageTitle } from './PageTitle';
+import { Button, PageLayout } from '@/components/ui';
+import { TreeStructure } from '@phosphor-icons/react';
 import { PageBreadcrumb } from './PageBreadcrumb';
 import { BlockList } from './BlockList';
 import { EmptyPageSuggestions } from './EmptyPageSuggestions';
@@ -88,18 +90,41 @@ export function PageEditor({ pageId }: Props) {
     last?.focus();
   }
 
-  if (loading) return <div className="page-editor__loading">Caricamento…</div>;
-  if (error || !page) return <div className="page-editor__error">{error ?? 'Pagina non trovata'}</div>;
+  if (loading) {
+    return (
+      <PageLayout>
+        <div className="py-16 text-center text-[0.9rem] text-faint">Caricamento…</div>
+      </PageLayout>
+    );
+  }
+  if (error || !page) {
+    return (
+      <PageLayout>
+        <div className="py-16 text-center text-[0.9rem] text-faint">{error ?? 'Pagina non trovata'}</div>
+      </PageLayout>
+    );
+  }
 
   const preview = aiAdapter.preview ?? null;
 
   return (
     <>
-      <div className={`page-editor flex flex-col${isEmpty ? ' page-editor--empty pb-6' : ''}`} ref={editorRef} onClick={handleEditorClick}>
+      <PageLayout ref={editorRef} onClick={handleEditorClick} bottom={isEmpty ? 'compact' : 'default'}>
         <PageBreadcrumb ancestors={ancestors} current={page} />
-        <div className="mb-1">
-          {page.icon && <span className="page-editor__icon">{page.icon}</span>}
-          <PageTitle title={page.title} onChange={updateTitle} />
+        <div className="mb-1 flex items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            {page.icon && <span className="mb-1 block w-fit cursor-pointer rounded p-0.5 text-[3.5rem] leading-none transition-colors hover:bg-paper">{page.icon}</span>}
+            <PageTitle title={page.title} onChange={updateTitle} />
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<TreeStructure size={14} />}
+            className="mt-2 shrink-0"
+            onClick={() => navigate(`/maps/${pageId}`, { state: { topic: page.title } })}
+          >
+            Mappa
+          </Button>
         </div>
         {preview ? (
           <AiPreviewOverlay preview={preview} />
@@ -118,14 +143,11 @@ export function PageEditor({ pageId }: Props) {
           />
         )}
         {isEmpty && !preview && (
-          <>
-            <div className="page-editor__spacer" />
-            <EmptyPageSuggestions
-              onInsertBlock={(type: BlockType) => insertBlockAfter('', type)}
-            />
-          </>
+          <EmptyPageSuggestions
+            onInsertBlock={(type: BlockType) => insertBlockAfter('', type)}
+          />
         )}
-      </div>
+      </PageLayout>
 
       {preview ? (
         <AiPreviewActions

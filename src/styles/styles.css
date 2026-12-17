@@ -32,6 +32,22 @@
     --shadow-lg: 0 24px 64px rgba(3, 27, 78, 0.14);
 }
 
+/* Scrollbar sottile con il colore della sidebar. */
+html {
+    scrollbar-width: thin;
+    scrollbar-color: #031b4e transparent;
+}
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: #031b4e;
+    border-radius: 999px;
+}
 /* ---- base ---- */
 *,
 *::before,
@@ -805,7 +821,6 @@ textarea:focus-visible,
     display: flex;
     flex-direction: column;
     background-color: #031b4e;
-    border-right: 1px solid rgba(255, 255, 255, 0.08);
     z-index: 100;
     overflow: hidden;
     user-select: none;
@@ -847,7 +862,7 @@ textarea:focus-visible,
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 0.75rem 0;
+    padding: 0.5rem 0;
 }
 .sidebar__nav::-webkit-scrollbar {
     width: 4px;
@@ -860,17 +875,16 @@ textarea:focus-visible,
     border-radius: 4px;
 }
 .sidebar__section {
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.5rem;
 }
 .sidebar__section-title {
     padding: 0.7rem 1rem 0.35rem;
     font-size: 0.7rem;
-    font-weight: 600;
+    font-weight: 400;
     letter-spacing: 0.02em;
     color: rgba(255, 255, 255, 0.45);
 }
-.sidebar__loading,
-.sidebar__empty {
+.sidebar__loading {
     padding: 0.4rem 1rem;
     font-size: 0.82rem;
     color: rgba(255, 255, 255, 0.5);
@@ -881,8 +895,7 @@ textarea:focus-visible,
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
-    padding: 0.75rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 0.5rem;
     flex-shrink: 0;
 }
 
@@ -1124,80 +1137,12 @@ textarea:focus-visible,
         pointer-events: auto;
     }
 }
-/* ---- page-editor ---- */
-/* Editor di pagina: lo sfondo bianco occupa tutta la larghezza del main-content,
-   mentre il contenuto (breadcrumb, titolo, blocchi) resta centrato in una colonna
-   leggibile di 960px tramite padding orizzontale calcolato. */
-
-.page-editor {
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    /* Colonna di lettura centrata (760px) con gutter laterale sufficiente
-     a ospitare i tasti del blocco senza spostare il testo. */
-    padding: 2.75rem max(3.5rem, calc((100% - 760px) / 2)) 8rem;
-    min-height: 100vh;
-    position: relative;
-    background: #ffffff;
-    color-scheme: light;
-}
-@media (max-width: 768px) {
-    .page-editor {
-        padding: 1.75rem 1.25rem 6rem;
-    }
-}
-.page-editor--empty {
-    display: block;
-}
-
-/* Lo spacer non serve piu: i suggerimenti stanno subito sotto il titolo */
-.page-editor__spacer {
-    display: none;
-}
-.page-editor__loading,
-.page-editor__error {
-    padding: 4rem 2rem;
-    text-align: center;
-    color: #8895ad;
-    font-size: 0.9rem;
-}
-
-.page-editor__icon {
-    display: block;
-    font-size: 3.5rem;
-    line-height: 1;
-    margin-bottom: 0.5rem;
-    cursor: pointer;
-    width: fit-content;
-    border-radius: 4px;
-    padding: 0.1rem 0.2rem;
-    transition: background 0.2s;
-}
-.page-editor__icon:hover {
-    background: #f5f7fa;
-}
-.page-editor__empty-hint {
-    color: #8895ad;
-    font-size: 0.88rem;
-    padding: 0.75rem 0;
-    cursor: text;
-    border-radius: 4px;
-    transition: color 0.2s;
-}
-.page-editor__empty-hint:hover {
-    color: #5b6b86;
-}
-
-
-
-
-
 .page-breadcrumb {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 0.15rem;
-    margin-bottom: 1.25rem;
+    margin-bottom: 0.75rem;
     font-size: 0.78rem;
     color: #6b7a99;
 }
@@ -1722,235 +1667,6 @@ textarea:focus-visible,
     }
 }
 
-/* ---- trash-page ---- */
-.trash-page {
-    max-width: 820px;
-    margin: 0 auto;
-    padding: 3rem 2rem 4rem;
-}
-.trash-page__header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1.5rem;
-    flex-wrap: wrap;
-    margin-bottom: 2rem;
-    padding-bottom: 1.25rem;
-    border-bottom: 1px solid #e2e6ed;
-}
-.trash-page__title {
-    font-size: 1.9rem;
-    font-weight: 700;
-    color: #031b4e;
-    margin: 0 0 0.35rem;
-    letter-spacing: -0.02em;
-}
-.trash-page__subtitle {
-    color: #5b6b86;
-    font-size: 0.9rem;
-    margin: 0;
-    max-width: 52ch;
-}
-.trash-page__back {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.5rem 0.85rem;
-    border-radius: 8px;
-    border: 1px solid #e2e6ed;
-    background: #ffffff;
-    color: #5b6b86;
-    font-size: 0.82rem;
-    font-weight: 500;
-    text-decoration: none;
-    transition:
-        border-color 0.2s,
-        color 0.2s,
-        background 0.2s;
-}
-.trash-page__back:hover {
-    border-color: #cbd5e1;
-    color: #031b4e;
-    text-decoration: none;
-}
-.trash-page__count {
-    font-family: "DM Mono", "Fira Code", "Cascadia Code", "Consolas", monospace;
-    font-size: 0.72rem;
-    color: #6b7a99;
-    margin-bottom: 0.75rem;
-}
-.trash-page__loading {
-    padding: 3rem 0;
-    text-align: center;
-    color: #6b7a99;
-    font-size: 0.9rem;
-}
-.trash-page__empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 4rem 1.5rem;
-    color: #5b6b86;
-    font-size: 0.9rem;
-    border: 1px dashed #d5dbe5;
-    border-radius: 14px;
-    background: #ffffff;
-}
-.trash-page__empty-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-    background: #f0f6ff;
-    color: #0069ff;
-    margin-bottom: 1rem;
-}
-.trash-page__empty-title {
-    font-size: 1.1rem;
-    color: #031b4e;
-    margin: 0 0 0.4rem;
-}
-.trash-page__empty-text {
-    max-width: 42ch;
-    margin: 0 0 1.25rem;
-    line-height: 1.65;
-    color: #5b6b86;
-}
-.trash-page__empty-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.55rem 1rem;
-    border-radius: 8px;
-    background: #0069ff;
-    color: #ffffff;
-    font-size: 0.85rem;
-    font-weight: 600;
-    text-decoration: none;
-    transition: background 0.2s;
-}
-.trash-page__empty-link:hover {
-    background: #0052cc;
-    color: #ffffff;
-    text-decoration: none;
-}
-.trash-page__list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    border: 1px solid #e2e6ed;
-    border-radius: 12px;
-    background: #ffffff;
-    overflow: hidden;
-}
-.trash-page__item {
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-    padding: 0.9rem 1rem;
-    border-bottom: 1px solid #f0f3f7;
-    transition: background 0.15s;
-}
-.trash-page__item:last-child {
-    border-bottom: none;
-}
-.trash-page__item:hover {
-    background: #f9fafc;
-}
-.trash-page__item-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    background: #f5f7fa;
-    color: #5b6b86;
-    flex-shrink: 0;
-}
-.trash-page__item-info {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-}
-.trash-page__item-title {
-    font-size: 0.92rem;
-    font-weight: 600;
-    color: #031b4e;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.trash-page__item-date {
-    font-family: "DM Mono", "Fira Code", "Cascadia Code", "Consolas", monospace;
-    font-size: 0.7rem;
-    color: #6b7a99;
-}
-.trash-page__item-actions {
-    display: flex;
-    gap: 0.4rem;
-    flex-shrink: 0;
-}
-.trash-page__btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.4rem 0.75rem;
-    border-radius: 8px;
-    font-family:
-        "Instrument Sans",
-        "Inter",
-        "Segoe UI",
-        system-ui,
-        -apple-system,
-        sans-serif;
-    font-size: 0.78rem;
-    font-weight: 600;
-    cursor: pointer;
-    border: 1px solid transparent;
-    transition:
-        background 0.2s,
-        border-color 0.2s;
-}
-.trash-page__btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-.trash-page__btn--restore {
-    background: #e5f0ff;
-    color: #0069ff;
-    border-color: rgba(0, 105, 255, 0.2);
-}
-.trash-page__btn--restore:hover:not(:disabled) {
-    background: #d0e4ff;
-}
-.trash-page__btn--delete {
-    background: #fff0f0;
-    color: #d63b3b;
-    border-color: rgba(214, 59, 59, 0.2);
-}
-.trash-page__btn--delete:hover:not(:disabled) {
-    background: #ffd9d9;
-}
-@media (max-width: 640px) {
-    .trash-page {
-        padding: 2rem 1.25rem 3rem;
-    }
-    .trash-page__item {
-        flex-wrap: wrap;
-    }
-    .trash-page__item-actions {
-        width: 100%;
-        justify-content: flex-end;
-    }
-}
 /* ---- explore ---- */
 .explore {
     max-width: 860px;

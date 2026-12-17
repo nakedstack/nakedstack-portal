@@ -1,43 +1,28 @@
-import { useState, useRef, useEffect, useMemo, type ReactNode } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  CaretRight,
-  Code,
-  FileText,
-  Image as ImageIcon,
-  Info,
-  ListBullets,
-  ListNumbers,
-  Minus,
-  Quotes,
-  TextHOne,
-  TextHThree,
-  TextHTwo,
-  TextT,
-} from '@phosphor-icons/react';
 import type { BlockType } from '@/types';
 import { MenuItem, MenuSurface } from '@/components/ui';
+import { BLOCK_ICONS } from './blockIcons';
 
 interface CommandItem {
   type: BlockType;
   label: string;
-  icon: ReactNode;
 }
 
 const COMMANDS: CommandItem[] = [
-  { type: 'paragraph', label: 'Testo', icon: <TextT size={16} /> },
-  { type: 'heading_1', label: 'Titolo 1', icon: <TextHOne size={16} /> },
-  { type: 'heading_2', label: 'Titolo 2', icon: <TextHTwo size={16} /> },
-  { type: 'heading_3', label: 'Titolo 3', icon: <TextHThree size={16} /> },
-  { type: 'bulleted_list_item', label: 'Elenco puntato', icon: <ListBullets size={16} /> },
-  { type: 'numbered_list_item', label: 'Elenco numerato', icon: <ListNumbers size={16} /> },
-  { type: 'toggle', label: 'Sezione richiudibile', icon: <CaretRight size={16} /> },
-  { type: 'code', label: 'Codice', icon: <Code size={16} /> },
-  { type: 'quote', label: 'Citazione', icon: <Quotes size={16} /> },
-  { type: 'callout', label: 'Avviso', icon: <Info size={16} /> },
-  { type: 'divider', label: 'Separatore', icon: <Minus size={16} /> },
-  { type: 'image', label: 'Immagine', icon: <ImageIcon size={16} /> },
-  { type: 'subpage', label: 'Sottopagina', icon: <FileText size={16} /> },
+  { type: 'paragraph', label: 'Testo' },
+  { type: 'heading_1', label: 'Titolo 1' },
+  { type: 'heading_2', label: 'Titolo 2' },
+  { type: 'heading_3', label: 'Titolo 3' },
+  { type: 'bulleted_list_item', label: 'Elenco puntato' },
+  { type: 'numbered_list_item', label: 'Elenco numerato' },
+  { type: 'toggle', label: 'Sezione richiudibile' },
+  { type: 'code', label: 'Codice' },
+  { type: 'quote', label: 'Citazione' },
+  { type: 'callout', label: 'Avviso' },
+  { type: 'divider', label: 'Separatore' },
+  { type: 'image', label: 'Immagine' },
+  { type: 'subpage', label: 'Sottopagina' },
 ];
 
 interface Props {
@@ -139,7 +124,7 @@ export function CommandMenu({ query, onSelect, onClose, anchorRef }: Props) {
               key={item.type}
               variant="light"
               active={index === activeIndex}
-              icon={item.icon}
+              icon={BLOCK_ICONS[item.type]}
               label={item.label}
               role="option"
               aria-selected={index === activeIndex}

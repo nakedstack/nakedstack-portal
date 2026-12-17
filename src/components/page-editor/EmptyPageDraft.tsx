@@ -4,6 +4,7 @@ import * as api from '@/api';
 import { usePagesStore } from '@/lib/pages-store';
 import { EmptyPageSuggestions } from './EmptyPageSuggestions';
 import { AiTriggerButton } from '@/components/chat/AiTriggerButton';
+import { PageLayout } from '@/components/ui';
 import { pageTitleClassName } from './PageTitle';
 import { paragraphBlockClassName } from './blocks/ParagraphBlock';
 import type { BlockType } from '@/types';
@@ -81,11 +82,7 @@ export function EmptyPageDraft() {
   }
 
   return (
-    <div
-      ref={containerRef}
-      className={`page-editor page-editor--empty flex flex-col pb-6${creating ? ' page-editor--creating' : ''}`}
-      onBlur={handleBlur}
-    >
+    <PageLayout ref={containerRef} bottom="compact" onBlur={handleBlur}>
       <div className="mb-1">
         <div
           ref={titleRef}
@@ -111,13 +108,12 @@ export function EmptyPageDraft() {
           </div>
         </div>
       </div>
-      <div className="page-editor__spacer" />
       <EmptyPageSuggestions
         onInsertBlock={(type) => void createDraftPage({ title: currentTitle(), text: currentText(), blockType: type, focus: 'block' })}
       />
       <AiTriggerButton
         onClick={() => void createDraftPage({ title: currentTitle(), text: currentText(), openAi: true, focus: 'block' })}
       />
-    </div>
+    </PageLayout>
   );
 }

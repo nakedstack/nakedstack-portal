@@ -293,6 +293,20 @@ export interface ConceptMapVersion {
   created_at: string;
 }
 
+export interface ConceptMapSummary {
+  topicId: string;
+  topic: string;
+  conceptMapId: number;
+  version: number;
+  is_favorite: boolean;
+  created_at: string;
+  deleted_at?: string | null;
+}
+
+export interface ConceptMapListResponse {
+  items: ConceptMapSummary[];
+}
+
 export interface ConceptMapView {
   topic: string;
   nodes: FlowNode[];

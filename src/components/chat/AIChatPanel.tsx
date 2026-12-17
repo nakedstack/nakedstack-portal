@@ -67,11 +67,12 @@ export function AIChatPanel({ adapter, isOpen, onToggle }: Props) {
             disabled={isLoading}
             autoComplete="off"
             aria-label={placeholder}
+            className="h-11"
           />
           <Button
             type="submit"
             variant="primary"
-            size="icon"
+            size="iconLg"
             disabled={isLoading || !input.trim()}
             aria-label="Invia"
           >
@@ -80,7 +81,7 @@ export function AIChatPanel({ adapter, isOpen, onToggle }: Props) {
         </form>
       }
     >
-      <div className="flex flex-1 flex-col gap-2 px-4 py-4">
+      <div className="flex flex-1 flex-col gap-2 px-4 py-3">
         {history.length === 0 && !isLoading && (
           <p className="m-0 px-2 py-3 text-center text-[0.82rem] leading-relaxed text-muted">
             {emptyHint}

@@ -63,16 +63,16 @@ export function Modal({
         aria-label={ariaLabel}
         onClick={e => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 pt-4">
+        <div className="flex items-center justify-between px-5 pt-3">
           <h2 className="text-[1rem] font-semibold text-ink">{title}</h2>
           <IconButton label="Chiudi" variant="ghost" size="sm" onClick={onClose}>
             <X size={14} weight="bold" />
           </IconButton>
         </div>
         {children && (
-          <div className="px-5 pt-3 text-[0.9rem] leading-relaxed text-muted">{children}</div>
+          <div className="px-5 pt-2 text-[0.9rem] leading-relaxed text-muted">{children}</div>
         )}
-        {footer && <div className="flex justify-end gap-2 px-5 py-4">{footer}</div>}
+        {footer && <div className="flex justify-end gap-2 px-5 py-3">{footer}</div>}
       </div>
     </div>,
     document.body,

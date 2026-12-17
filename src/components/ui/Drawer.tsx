@@ -9,8 +9,8 @@ export type DrawerSide = 'right' | 'left';
 
 export const drawerVariants = {
   side: {
-    right: 'right-0 border-l',
-    left: 'left-0 border-r',
+    right: 'right-0',
+    left: 'left-0',
   },
 };
 
@@ -55,7 +55,7 @@ export function Drawer({
       />
       <aside
         className={cn(
-          'fixed top-0 z-[401] flex h-full w-full max-w-[400px] flex-col border-line bg-white',
+          'fixed top-0 z-[401] flex h-full w-full max-w-[400px] flex-col bg-white',
           resolveVariants(drawerVariants, { side }),
           className,
         )}
@@ -63,14 +63,14 @@ export function Drawer({
         aria-modal="true"
         aria-label={ariaLabel}
       >
-        <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-3">
+        <div className="flex shrink-0 items-center justify-between px-4 py-2.5">
           <div className="text-[0.85rem] font-semibold text-ink">{title}</div>
           <IconButton label="Chiudi" variant="ghost" size="sm" onClick={onClose}>
             <X size={14} weight="bold" />
           </IconButton>
         </div>
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
-        {footer && <div className="shrink-0 border-t border-line p-3">{footer}</div>}
+        {footer && <div className="shrink-0 px-3 pt-2 pb-6">{footer}</div>}
       </aside>
     </>,
     document.body,

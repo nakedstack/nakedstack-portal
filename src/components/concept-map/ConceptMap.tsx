@@ -169,6 +169,10 @@ export default function ConceptMap({ topicId, topic, language = 'it', detailLeve
     };
   }, [isFullscreen]);
 
+  useEffect(() => {
+    if (view?.conceptMapId) window.dispatchEvent(new Event('concept-maps-changed'));
+  }, [view?.conceptMapId]);
+
   const nodeTypes = useMemo(() => DEFAULT_NODE_TYPES, []);
   const edgeTypes = useMemo(() => DEFAULT_EDGE_TYPES, []);
 
@@ -179,7 +183,8 @@ export default function ConceptMap({ topicId, topic, language = 'it', detailLeve
       <div
         className="concept-map-container"
         style={{
-          height: isFullscreen ? '100dvh' : 520,
+          height: isFullscreen ? '100dvh' : 'calc(100vh - 220px)',
+          minHeight: 480,
           ...(isFullscreen ? { position: 'fixed', inset: 0, zIndex: 1000, borderRadius: 0, margin: 0, border: 'none' } : {}),
         }}
       >

@@ -9,7 +9,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const { sidebarWidth } = useNav();
   const isHome = pathname === "/";
-  const isPages = pathname.startsWith("/pages");
+  const isPages = pathname.startsWith("/pages") || pathname.startsWith("/maps");
   const isFullEditor = isPages || pathname === "/trash";
 
   if (isHome) {
@@ -22,7 +22,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
         <Sidebar />
       </Suspense>
       <main className="main-content" style={{ marginLeft: sidebarWidth }}>
-        {!isPages && (
+        {!isFullEditor && (
           <HeaderBar title={pathname === "/trash" ? "Cestino" : "nakedstack"} />
         )}
         {isFullEditor ? children : <div className="content">{children}</div>}

@@ -11,6 +11,7 @@ import type {
   BlocksResponse,
   ChatEntry,
   ChatResponse,
+  ConceptMapListResponse,
   ConceptMapView,
   CreateBlockResponse,
   CreatePageResponse,
@@ -102,6 +103,17 @@ export const callChat = (payload: { question: string; history: ChatEntry[]; lang
 
 // ---- Mappe concettuali ----
 
+export const fetchConceptMaps = (language = 'it') =>
+  request<ConceptMapListResponse>(`/api/concept-map/list?language=${encodeURIComponent(language)}`);
+export const deleteConceptMap = (id: number) => del<void>(`/api/concept-map/${id}`);
+export const fetchDeletedConceptMaps = (language = 'it') =>
+  request<ConceptMapListResponse>(`/api/concept-map/trash?language=${encodeURIComponent(language)}`);
+export const restoreConceptMap = (id: number) => post<void>(`/api/concept-map/${id}/restore`);
+export const permanentDeleteConceptMap = (id: number) => del<void>(`/api/concept-map/${id}/permanent`);
+export const updateConceptMapTopic = (id: number, topic: string) =>
+  put<void>(`/api/concept-map/${id}/topic`, { topic });
+export const toggleConceptMapFavorite = (id: number) =>
+  post<{ is_favorite: boolean }>(`/api/concept-map/${id}/favorite`);
 export const generateConceptMap = (payload: { topic: string; topicId?: string | null; language?: string; regenerate?: boolean; layout?: string }) =>
   post<ConceptMapView>('/api/concept-map', payload);
 export const fetchConceptMapVersion = (conceptMapId: number, topicId: string, language: string) =>

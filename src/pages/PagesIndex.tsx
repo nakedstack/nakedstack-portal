@@ -1,7 +1,8 @@
-﻿import { useEffect } from 'react';
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { usePagesStore } from '@/lib/pages-store';
 import { EmptyPageDraft } from '@/components/page-editor/EmptyPageDraft';
+import { PageLayout } from '@/components/ui';
 
 export default function PagesIndex() {
   const navigate = useNavigate();
@@ -14,7 +15,13 @@ export default function PagesIndex() {
     }
   }, [tree, loading, navigate]);
 
-  if (loading) return <div className="page-editor__loading">Caricamento…</div>;
+  if (loading) {
+    return (
+      <PageLayout>
+        <div className="py-16 text-center text-[0.9rem] text-faint">Caricamento…</div>
+      </PageLayout>
+    );
+  }
 
   return <EmptyPageDraft />;
 }
