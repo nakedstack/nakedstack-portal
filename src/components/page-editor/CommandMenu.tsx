@@ -1,8 +1,8 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
-import { createPortal } from 'react-dom';
-import type { BlockType } from '@/types';
-import { MenuItem, MenuSurface } from '@/components/ui';
-import { BLOCK_ICONS } from './blockIcons';
+import { useState, useRef, useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
+import type { BlockType } from "@/types";
+import { MenuItem, MenuSurface } from "@/components/ui";
+import { BLOCK_ICONS } from "./blockIcons";
 
 interface CommandItem {
   type: BlockType;
@@ -10,19 +10,20 @@ interface CommandItem {
 }
 
 const COMMANDS: CommandItem[] = [
-  { type: 'paragraph', label: 'Testo' },
-  { type: 'heading_1', label: 'Titolo 1' },
-  { type: 'heading_2', label: 'Titolo 2' },
-  { type: 'heading_3', label: 'Titolo 3' },
-  { type: 'bulleted_list_item', label: 'Elenco puntato' },
-  { type: 'numbered_list_item', label: 'Elenco numerato' },
-  { type: 'toggle', label: 'Sezione richiudibile' },
-  { type: 'code', label: 'Codice' },
-  { type: 'quote', label: 'Citazione' },
-  { type: 'callout', label: 'Avviso' },
-  { type: 'divider', label: 'Separatore' },
-  { type: 'image', label: 'Immagine' },
-  { type: 'subpage', label: 'Sottopagina' },
+  { type: "paragraph", label: "Testo" },
+  { type: "heading_1", label: "Titolo 1" },
+  { type: "heading_2", label: "Titolo 2" },
+  { type: "heading_3", label: "Titolo 3" },
+  { type: "bulleted_list_item", label: "Elenco puntato" },
+  { type: "numbered_list_item", label: "Elenco numerato" },
+  { type: "toggle", label: "Sezione richiudibile" },
+  { type: "code", label: "Codice" },
+  { type: "quote", label: "Citazione" },
+  { type: "callout", label: "Avviso" },
+  { type: "divider", label: "Separatore" },
+  { type: "image", label: "Immagine" },
+  { type: "table", label: "Tabella" },
+  { type: "subpage", label: "Sottopagina" },
 ];
 
 interface Props {
@@ -43,7 +44,7 @@ export function CommandMenu({ query, onSelect, onClose, anchorRef }: Props) {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return COMMANDS.filter(c => !q || c.label.toLowerCase().includes(q));
+    return COMMANDS.filter((c) => !q || c.label.toLowerCase().includes(q));
   }, [query]);
 
   useEffect(() => setActiveIndex(0), [query]);
@@ -62,50 +63,56 @@ export function CommandMenu({ query, onSelect, onClose, anchorRef }: Props) {
       }
       let left = rect.left;
       if (left + MENU_WIDTH > window.innerWidth - VIEWPORT_GAP) {
-        left = Math.max(VIEWPORT_GAP, window.innerWidth - MENU_WIDTH - VIEWPORT_GAP);
+        left = Math.max(
+          VIEWPORT_GAP,
+          window.innerWidth - MENU_WIDTH - VIEWPORT_GAP,
+        );
       }
       menu.style.top = `${top}px`;
       menu.style.left = `${left}px`;
     }
     updatePosition();
-    window.addEventListener('resize', updatePosition);
-    window.addEventListener('scroll', updatePosition, true);
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
     return () => {
-      window.removeEventListener('resize', updatePosition);
-      window.removeEventListener('scroll', updatePosition, true);
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
     };
   }, [anchorRef, query]);
 
   // Navigazione da tastiera: il focus resta nel blocco, quindi ascoltiamo a livello documento.
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
-      if (e.key === 'ArrowDown') {
+      if (e.key === "ArrowDown") {
         e.preventDefault();
-        setActiveIndex(i => Math.min(i + 1, filtered.length - 1));
-      } else if (e.key === 'ArrowUp') {
+        setActiveIndex((i) => Math.min(i + 1, filtered.length - 1));
+      } else if (e.key === "ArrowUp") {
         e.preventDefault();
-        setActiveIndex(i => Math.max(i - 1, 0));
-      } else if (e.key === 'Enter') {
+        setActiveIndex((i) => Math.max(i - 1, 0));
+      } else if (e.key === "Enter") {
         e.preventDefault();
         if (filtered[activeIndex]) onSelect(filtered[activeIndex].type);
-      } else if (e.key === 'Escape') {
+      } else if (e.key === "Escape") {
         onClose();
       }
     }
-    document.addEventListener('keydown', handleKey);
-    return () => document.removeEventListener('keydown', handleKey);
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
   }, [filtered, activeIndex, onSelect, onClose]);
 
   // Chiude il menu cliccando fuori.
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
       const target = e.target as Node;
-      if (!menuRef.current?.contains(target) && !anchorRef.current?.contains(target)) {
+      if (
+        !menuRef.current?.contains(target) &&
+        !anchorRef.current?.contains(target)
+      ) {
         onClose();
       }
     }
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
   }, [anchorRef, onClose]);
 
   const menu = (
@@ -117,7 +124,9 @@ export function CommandMenu({ query, onSelect, onClose, anchorRef }: Props) {
     >
       <div className="min-h-0 flex-1 overflow-y-auto p-1">
         {filtered.length === 0 ? (
-          <div className="px-2.5 py-3 text-center text-[0.8rem] text-faint">Nessun risultato</div>
+          <div className="px-2.5 py-3 text-center text-[0.8rem] text-faint">
+            Nessun risultato
+          </div>
         ) : (
           filtered.map((item, index) => (
             <MenuItem

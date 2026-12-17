@@ -1,104 +1,114 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { useNav } from '@/lib/nav-context';
-import { usePagesStore } from '@/lib/pages-store';
-import { PageTreeItem } from './PageTreeItem';
-import { WorkspaceHeader } from './WorkspaceHeader';
-import { SidebarResizeHandle } from './SidebarResizeHandle';
-import { SidebarEmpty } from './SidebarEmpty';
-import { CaretDown, DotsThree, FileText, PencilSimple, Plus, Star, StarHalf, Trash, TreeStructure } from '@phosphor-icons/react';
-import * as api from '@/api';
-import type { ConceptMapSummary } from '@/types';
-import { DropdownMenu, IconButton, MenuItem, MenuSurface } from '@/components/ui';
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { useNav } from "@/lib/nav-context";
+import { usePagesStore } from "@/lib/pages-store";
+import { useConceptMaps } from "@/hooks/useConceptMaps";
+import { PageTreeItem } from "./PageTreeItem";
+import { GraphTreeItem } from "./GraphTreeItem";
+import { WorkspaceHeader } from "./WorkspaceHeader";
+import { SidebarResizeHandle } from "./SidebarResizeHandle";
+import { SidebarEmpty } from "./SidebarEmpty";
+import {
+  Brain,
+  CaretDown,
+  DotsThree,
+  FileText,
+  Folder,
+  Plus,
+  Trash,
+  TreeStructure,
+} from "@phosphor-icons/react";
+import type { ConceptMapSummary } from "@/types";
+import {
+  DropdownMenu,
+  IconButton,
+  MenuItem,
+  MenuSurface,
+} from "@/components/ui";
 
 export function Sidebar() {
   const { sidebarOpen, setSidebarOpen, sidebarWidth } = useNav();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { tree, favorites, loading, createPage, updatePage, deletePage, toggleFavorite } = usePagesStore();
+  const {
+    tree,
+    favorites,
+    loading,
+    createPage,
+    updatePage,
+    deletePage,
+    toggleFavorite,
+  } = usePagesStore();
+  const {
+    maps: conceptMaps,
+    loading: mapsLoading,
+    rename: renameMap,
+    toggleFavorite: toggleMapFavorite,
+    remove: removeMap,
+  } = useConceptMaps();
 
   const [pagesCollapsed, setPagesCollapsed] = useState(false);
   const [graphsCollapsed, setGraphsCollapsed] = useState(false);
-  const [renamingMapId, setRenamingMapId] = useState<number | null>(null);
-  const [renameValue, setRenameValue] = useState('');
-  const [conceptMaps, setConceptMaps] = useState<ConceptMapSummary[]>([]);
-  const [mapsLoading, setMapsLoading] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
 
-  const loadConceptMaps = useCallback(async () => {
-    setMapsLoading(true);
-    try {
-      const res = await api.fetchConceptMaps('it');
-      setConceptMaps(res.items);
-    } catch {
-      setConceptMaps([]);
-    } finally {
-      setMapsLoading(false);
+  // Grafici raggruppati per pagina contenitore: ogni pagina puo contenere grafici.
+  const graphsByParent = useMemo(() => {
+    const map = new Map<string, ConceptMapSummary[]>();
+    for (const m of conceptMaps) {
+      if (!m.parentPageId) continue;
+      const list = map.get(m.parentPageId) ?? [];
+      list.push(m);
+      map.set(m.parentPageId, list);
     }
-  }, []);
-
-  useEffect(() => { void loadConceptMaps(); }, [loadConceptMaps, pathname]);
-
-  useEffect(() => {
-    function handleChanged() { void loadConceptMaps(); }
-    window.addEventListener('concept-maps-changed', handleChanged);
-    return () => window.removeEventListener('concept-maps-changed', handleChanged);
-  }, [loadConceptMaps]);
+    return map;
+  }, [conceptMaps]);
 
   useEffect(() => {
     if (!menuOpen) return;
     function handleOutside(e: MouseEvent) {
       const target = e.target as Node;
-      if (!menuRef.current?.contains(target) && !menuBtnRef.current?.contains(target)) {
+      if (
+        !menuRef.current?.contains(target) &&
+        !menuBtnRef.current?.contains(target)
+      ) {
         setMenuOpen(false);
       }
     }
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
   }, [menuOpen]);
 
   async function handleNewPage() {
-    const { page } = await createPage({ title: 'Nuova pagina' });
+    const { page } = await createPage({ title: "Nuova pagina" });
+    navigate(`/pages/${page.id}`);
+  }
+
+  async function handleNewFolder() {
+    const { page } = await createPage({
+      title: "Nuova cartella",
+      kind: "folder",
+    });
     navigate(`/pages/${page.id}`);
   }
 
   function handleNewGraph() {
     const id = crypto.randomUUID();
-    navigate(`/maps/${id}`, { state: { topic: 'Nuovo grafico' } });
-  }
-
-  async function submitRename(map: ConceptMapSummary) {
-    const topic = renameValue.trim();
-    setRenamingMapId(null);
-    if (!topic || topic === map.topic) return;
-    await api.updateConceptMapTopic(map.conceptMapId, topic);
-    setConceptMaps(prev => prev.map(m => m.conceptMapId === map.conceptMapId ? { ...m, topic } : m));
-  }
-
-  async function handleToggleMapFavorite(map: ConceptMapSummary) {
-    const res = await api.toggleConceptMapFavorite(map.conceptMapId);
-    setConceptMaps(prev => prev.map(m => m.conceptMapId === map.conceptMapId ? { ...m, is_favorite: res.is_favorite } : m));
-  }
-
-  async function handleDeleteMap(conceptMapId: number, topicId: string) {
-    await api.deleteConceptMap(conceptMapId);
-    setConceptMaps(prev => prev.filter(m => m.conceptMapId !== conceptMapId));
-    if (pathname === `/maps/${topicId}`) navigate('/pages');
+    navigate(`/maps/${id}`, { state: { topic: "Nuovo grafico" } });
   }
 
   async function handleDeletePage(id: string) {
     const nextPageId = await deletePage(id);
     if (pathname === `/pages/${id}`) {
-      navigate(nextPageId ? `/pages/${nextPageId}` : '/pages');
+      navigate(nextPageId ? `/pages/${nextPageId}` : "/pages");
     }
   }
 
   return (
     <>
       <aside
-        className={`sidebar${sidebarOpen ? ' sidebar--open' : ''}`}
+        className={`sidebar${sidebarOpen ? " sidebar--open" : ""}`}
         style={{ width: sidebarWidth }}
         aria-label="Navigazione"
       >
@@ -108,15 +118,19 @@ export function Sidebar() {
           {favorites.length > 0 && (
             <section className="sidebar__section">
               <div className="sidebar__section-title">Preferiti</div>
-              {favorites.map(page => (
+              {favorites.map((page) => (
                 <PageTreeItem
                   key={page.id}
                   node={page}
                   depth={0}
+                  graphsByParent={graphsByParent}
                   onCreateChild={createPage}
                   onUpdate={updatePage}
                   onDelete={handleDeletePage}
                   onToggleFavorite={toggleFavorite}
+                  onRenameGraph={renameMap}
+                  onToggleGraphFavorite={toggleMapFavorite}
+                  onDeleteGraph={removeMap}
                 />
               ))}
             </section>
@@ -125,14 +139,14 @@ export function Sidebar() {
           <section className="sidebar__section">
             <div
               className="relative mx-3 mb-1 flex cursor-pointer items-center justify-between gap-1 rounded-[7px] bg-white/[0.06] px-1.5 py-1"
-              onClick={() => setPagesCollapsed(v => !v)}
+              onClick={() => setPagesCollapsed((v) => !v)}
               role="button"
               tabIndex={0}
               aria-expanded={!pagesCollapsed}
-              onKeyDown={e => {
-                if (e.key === 'Enter' || e.key === ' ') {
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  setPagesCollapsed(v => !v);
+                  setPagesCollapsed((v) => !v);
                 }
               }}
             >
@@ -141,11 +155,19 @@ export function Sidebar() {
                 <CaretDown
                   size={12}
                   weight="bold"
-                  className={`text-white/45 transition-transform ${pagesCollapsed ? '-rotate-90' : ''}`}
+                  className={`text-white/45 transition-transform ${pagesCollapsed ? "-rotate-90" : ""}`}
                 />
               </span>
-              <div className="flex items-center gap-0.5" onClick={e => e.stopPropagation()}>
-                <IconButton label="Nuova pagina" variant="ghostDark" size="sm" onClick={handleNewPage}>
+              <div
+                className="flex items-center gap-0.5"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <IconButton
+                  label="Nuova pagina"
+                  variant="ghostDark"
+                  size="sm"
+                  onClick={handleNewPage}
+                >
                   <Plus size={14} weight="bold" />
                 </IconButton>
                 <IconButton
@@ -153,7 +175,7 @@ export function Sidebar() {
                   label="Altre opzioni"
                   variant="ghostDark"
                   size="sm"
-                  onClick={() => setMenuOpen(v => !v)}
+                  onClick={() => setMenuOpen((v) => !v)}
                   aria-expanded={menuOpen}
                 >
                   <DotsThree size={16} weight="bold" />
@@ -161,55 +183,82 @@ export function Sidebar() {
               </div>
 
               {menuOpen && (
-                <MenuSurface ref={menuRef} variant="dark" className="absolute right-0 top-full z-50 mt-1 w-40 p-1" onClick={e => e.stopPropagation()}>
+                <MenuSurface
+                  ref={menuRef}
+                  variant="dark"
+                  className="absolute right-0 top-full z-50 mt-1 w-40 p-1"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <MenuItem
                     variant="dark"
                     icon={<Plus size={13} />}
                     label="Nuova pagina"
-                    onClick={() => { setMenuOpen(false); handleNewPage(); }}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      void handleNewPage();
+                    }}
+                  />
+                  <MenuItem
+                    variant="dark"
+                    icon={<Folder size={13} />}
+                    label="Nuova cartella"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      void handleNewFolder();
+                    }}
                   />
                   <MenuItem
                     variant="dark"
                     icon={<Trash size={13} />}
                     label="Cestino"
-                    onClick={() => { setMenuOpen(false); navigate('/trash'); }}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      navigate("/trash");
+                    }}
                   />
                 </MenuSurface>
               )}
             </div>
 
-            {!pagesCollapsed && (
-              loading ? (
+            {!pagesCollapsed &&
+              (loading ? (
                 <div className="sidebar__loading">Caricamento…</div>
               ) : tree.length === 0 ? (
-                <SidebarEmpty icon={<FileText size={18} />} label="Nessuna pagina" hint="Crea la prima con il tasto +" />
+                <SidebarEmpty
+                  icon={<FileText size={18} />}
+                  label="Nessuna pagina"
+                  hint="Crea la prima con il tasto +"
+                />
               ) : (
-                tree.map(node => (
+                tree.map((node) => (
                   <PageTreeItem
                     key={node.id}
                     node={node}
                     depth={0}
+                    graphsByParent={graphsByParent}
                     onCreateChild={createPage}
                     onUpdate={updatePage}
                     onDelete={handleDeletePage}
                     onToggleFavorite={toggleFavorite}
+                    onRenameGraph={renameMap}
+                    onToggleGraphFavorite={toggleMapFavorite}
+                    onDeleteGraph={removeMap}
                   />
                 ))
-              )
-            )}
+              ))}
           </section>
 
           <section className="sidebar__section">
             <div
               className="relative mx-3 mb-1 flex cursor-pointer items-center justify-between gap-1 rounded-[7px] bg-white/[0.06] px-1.5 py-1"
-              onClick={() => setGraphsCollapsed(v => !v)}
+              onClick={() => setGraphsCollapsed((v) => !v)}
               role="button"
               tabIndex={0}
               aria-expanded={!graphsCollapsed}
-              onKeyDown={e => {
-                if (e.key === 'Enter' || e.key === ' ') {
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  setGraphsCollapsed(v => !v);
+                  setGraphsCollapsed((v) => !v);
                 }
               }}
             >
@@ -218,34 +267,53 @@ export function Sidebar() {
                 <CaretDown
                   size={12}
                   weight="bold"
-                  className={`text-white/45 transition-transform ${graphsCollapsed ? '-rotate-90' : ''}`}
+                  className={`text-white/45 transition-transform ${graphsCollapsed ? "-rotate-90" : ""}`}
                 />
               </span>
-              <div className="flex items-center gap-0.5" onClick={e => e.stopPropagation()}>
-                <IconButton label="Nuovo grafico" variant="ghostDark" size="sm" onClick={handleNewGraph}>
+              <div
+                className="flex items-center gap-0.5"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <IconButton
+                  label="Nuovo grafico"
+                  variant="ghostDark"
+                  size="sm"
+                  onClick={handleNewGraph}
+                >
                   <Plus size={14} weight="bold" />
                 </IconButton>
                 <DropdownMenu
                   variant="dark"
-                  trigger={props => (
-                    <IconButton {...props} label="Altre opzioni" variant="ghostDark" size="sm">
+                  trigger={(props) => (
+                    <IconButton
+                      {...props}
+                      label="Altre opzioni"
+                      variant="ghostDark"
+                      size="sm"
+                    >
                       <DotsThree size={16} weight="bold" />
                     </IconButton>
                   )}
                 >
-                  {close => (
+                  {(close) => (
                     <>
                       <MenuItem
                         variant="dark"
                         icon={<Plus size={13} />}
                         label="Nuovo grafico"
-                        onClick={() => { close(); handleNewGraph(); }}
+                        onClick={() => {
+                          close();
+                          handleNewGraph();
+                        }}
                       />
                       <MenuItem
                         variant="dark"
                         icon={<Trash size={13} />}
                         label="Cestino"
-                        onClick={() => { close(); navigate('/trash'); }}
+                        onClick={() => {
+                          close();
+                          navigate("/trash");
+                        }}
                       />
                     </>
                   )}
@@ -253,110 +321,54 @@ export function Sidebar() {
               </div>
             </div>
 
-            {!graphsCollapsed && (
-              mapsLoading ? (
+            {!graphsCollapsed &&
+              (mapsLoading ? (
                 <div className="sidebar__loading">Caricamento…</div>
               ) : conceptMaps.length === 0 ? (
-                <SidebarEmpty icon={<TreeStructure size={18} />} label="Nessun grafico" hint="Apri una pagina e premi Mappa" />
+                <SidebarEmpty
+                  icon={<TreeStructure size={18} />}
+                  label="Nessun grafico"
+                  hint="Apri una pagina e premi Mappa"
+                />
               ) : (
-                conceptMaps.map(map => {
-                  const active = pathname === `/maps/${map.topicId}`;
-                  return (
-                    <div
-                      key={map.conceptMapId}
-                      className="group mx-[0.6rem] flex min-h-9 items-center gap-[0.15rem] rounded-[7px] pr-[0.15rem] transition-colors hover:bg-white/[0.06]"
-                    >
-                      <span className="w-[22px] shrink-0" aria-hidden />
-                      {renamingMapId === map.conceptMapId ? (
-                        <div className="flex min-w-0 flex-1 items-center gap-[0.45rem] py-[0.3rem] pr-1">
-                          <span className="flex min-w-[16px] shrink-0 items-center justify-center text-white/45">
-                            <TreeStructure size={14} />
-                          </span>
-                          <input
-                            className="min-w-0 flex-1 border-b border-[#00b5d8] bg-transparent px-0 py-0 font-sans text-[0.86rem] text-white outline-none"
-                            value={renameValue}
-                            onChange={e => setRenameValue(e.target.value)}
-                            onBlur={() => void submitRename(map)}
-                            onKeyDown={e => {
-                              if (e.key === 'Enter') { e.preventDefault(); void submitRename(map); }
-                              if (e.key === 'Escape') setRenamingMapId(null);
-                            }}
-                            autoFocus
-                            onClick={e => e.stopPropagation()}
-                          />
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-[0.45rem] border-none bg-transparent py-[0.3rem] pl-0 pr-1 text-left font-sans text-[0.86rem] text-white/78"
-                          onClick={() => navigate(`/maps/${map.topicId}`, { state: { topic: map.topic } })}
-                        >
-                          <span className={`flex min-w-[16px] shrink-0 items-center justify-center ${active ? 'text-[#7cc4ff]' : 'text-white/45'}`}>
-                            <TreeStructure size={14} />
-                          </span>
-                          <span className={`min-w-0 flex-1 truncate ${active ? 'text-white' : ''}`}>
-                            {map.topic || 'Senza titolo'}
-                          </span>
-                        </button>
-                      )}
-                      <DropdownMenu
-                        variant="dark"
-                        trigger={props => (
-                          <IconButton
-                            {...props}
-                            label="Azioni grafico"
-                            variant="ghostDark"
-                            size="xs"
-                            className="opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
-                          >
-                            <DotsThree size={14} weight="bold" />
-                          </IconButton>
-                        )}
-                      >
-                        {close => (
-                          <>
-                            <MenuItem
-                              variant="dark"
-                              icon={<PencilSimple size={13} />}
-                              label="Rinomina"
-                              onClick={() => { close(); setRenamingMapId(map.conceptMapId); setRenameValue(map.topic); }}
-                            />
-                            <MenuItem
-                              variant="dark"
-                              icon={map.is_favorite ? <StarHalf size={13} /> : <Star size={13} />}
-                              label={map.is_favorite ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti'}
-                              onClick={() => { close(); void handleToggleMapFavorite(map); }}
-                            />
-                            <MenuItem
-                              variant="darkDanger"
-                              icon={<Trash size={13} />}
-                              label="Elimina"
-                              onClick={() => { close(); void handleDeleteMap(map.conceptMapId, map.topicId); }}
-                            />
-                          </>
-                        )}
-                      </DropdownMenu>
-                    </div>
-                  );
-                })
-              )
-            )}
+                conceptMaps.map((map) => (
+                  <GraphTreeItem
+                    key={map.conceptMapId}
+                    map={map}
+                    depth={0}
+                    onRename={(topic) => renameMap(map, topic)}
+                    onToggleFavorite={() => toggleMapFavorite(map)}
+                    onDelete={() => removeMap(map)}
+                  />
+                ))
+              ))}
           </section>
         </nav>
 
         <div className="sidebar__bottom">
           <MenuItem
             variant="dark"
+            icon={<Brain size={14} />}
+            label="Memoria"
+            className="px-3 py-2"
+            onClick={() => navigate("/memory")}
+          />
+          <MenuItem
+            variant="dark"
             icon={<Trash size={14} />}
             label="Cestino"
             className="px-3 py-2"
-            onClick={() => navigate('/trash')}
+            onClick={() => navigate("/trash")}
           />
         </div>
 
         <SidebarResizeHandle />
       </aside>
-      <div className={`sidebar-overlay${sidebarOpen ? ' sidebar-overlay--visible' : ''}`} onClick={() => setSidebarOpen(false)} aria-hidden />
+      <div
+        className={`sidebar-overlay${sidebarOpen ? " sidebar-overlay--visible" : ""}`}
+        onClick={() => setSidebarOpen(false)}
+        aria-hidden
+      />
     </>
   );
 }

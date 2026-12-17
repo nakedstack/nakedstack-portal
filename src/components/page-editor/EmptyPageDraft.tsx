@@ -1,20 +1,18 @@
-import { useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import * as api from '@/api';
-import { usePagesStore } from '@/lib/pages-store';
-import { EmptyPageSuggestions } from './EmptyPageSuggestions';
-import { AIChatPanel } from '@/components/chat/AIChatPanel';
-import { useGeneralAIAdapter } from '@/hooks/useGeneralAIAdapter';
-import { PageLayout } from '@/components/ui';
-import { pageTitleClassName } from './PageTitle';
-import { paragraphBlockClassName } from './blocks/ParagraphBlock';
-import type { BlockType } from '@/types';
+import { useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import * as api from "@/api";
+import { usePagesStore } from "@/lib/pages-store";
+import { EmptyPageSuggestions } from "./EmptyPageSuggestions";
+import { PageLayout } from "@/components/ui";
+import { pageTitleClassName } from "./PageTitle";
+import { paragraphBlockClassName } from "./blocks/ParagraphBlock";
+import type { BlockType } from "@/types";
 
 interface CreateOptions {
   title?: string;
   text?: string;
   blockType?: BlockType;
-  focus?: 'title' | 'block';
+  focus?: "title" | "block";
 }
 
 export function EmptyPageDraft() {
@@ -25,28 +23,28 @@ export function EmptyPageDraft() {
   const blockRef = useRef<HTMLDivElement>(null);
   const creatingRef = useRef(false);
   const [creating, setCreating] = useState(false);
-  const [aiOpen, setAiOpen] = useState(false);
-  const aiAdapter = useGeneralAIAdapter();
 
   function currentTitle() {
-    return titleRef.current?.textContent ?? '';
+    return titleRef.current?.textContent ?? "";
   }
 
   function currentText() {
-    return blockRef.current?.textContent ?? '';
+    return blockRef.current?.textContent ?? "";
   }
 
   async function createDraftPage(options: CreateOptions) {
     if (creatingRef.current) return;
-    const title = options.title?.trim() ?? '';
-    const text = options.text?.trim() ?? '';
+    const title = options.title?.trim() ?? "";
+    const text = options.text?.trim() ?? "";
     if (!title && !text && !options.blockType) return;
 
     creatingRef.current = true;
     setCreating(true);
     try {
-      const { page, blockId } = await createPage({ title: title || 'Nuova pagina' });
-      if (options.blockType && options.blockType !== 'paragraph') {
+      const { page, blockId } = await createPage({
+        title: title || "Nuova pagina",
+      });
+      if (options.blockType && options.blockType !== "paragraph") {
         await api.updateBlock(blockId, { type: options.blockType });
       }
       if (text) {
@@ -65,27 +63,30 @@ export function EmptyPageDraft() {
   function handleBlur(e: FocusEvent<HTMLDivElement>) {
     const next = e.relatedTarget as Node | null;
     if (next && containerRef.current?.contains(next)) return;
-    const focus = e.target === blockRef.current ? 'block' : 'title';
+    const focus = e.target === blockRef.current ? "block" : "title";
     void createDraftPage({ title: currentTitle(), text: currentText(), focus });
   }
 
   function handleTitleKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    if (e.key === 'Enter') {
+    if (e.key === "Enter") {
       e.preventDefault();
       blockRef.current?.focus();
     }
   }
 
   function handleBlockKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      void createDraftPage({ title: currentTitle(), text: currentText(), focus: 'block' });
+      void createDraftPage({
+        title: currentTitle(),
+        text: currentText(),
+        focus: "block",
+      });
     }
   }
 
   return (
-    <>
-      <PageLayout ref={containerRef} bottom="compact" onBlur={handleBlur}>
+    <PageLayout ref={containerRef} bottom="compact" onBlur={handleBlur}>
       <div className="mb-1">
         <div
           ref={titleRef}
@@ -98,7 +99,10 @@ export function EmptyPageDraft() {
         />
       </div>
       <div className="block-list">
-        <div className="block-row group relative flex items-start rounded-[6px] py-[0.15rem]" data-block-id="draft">
+        <div
+          className="block-row group relative flex items-start rounded-[6px] py-[0.15rem]"
+          data-block-id="draft"
+        >
           <div className="block-row__content flex-1 min-w-0">
             <div
               ref={blockRef}
@@ -112,10 +116,15 @@ export function EmptyPageDraft() {
         </div>
       </div>
       <EmptyPageSuggestions
-        onInsertBlock={(type) => void createDraftPage({ title: currentTitle(), text: currentText(), blockType: type, focus: 'block' })}
+        onInsertBlock={(type) =>
+          void createDraftPage({
+            title: currentTitle(),
+            text: currentText(),
+            blockType: type,
+            focus: "block",
+          })
+        }
       />
-      </PageLayout>
-      <AIChatPanel adapter={aiAdapter} isOpen={aiOpen} onToggle={() => setAiOpen(v => !v)} />
-    </>
+    </PageLayout>
   );
 }

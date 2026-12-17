@@ -2,43 +2,51 @@
 // Nessuna logica: solo chiamate agli endpoint e restituzione dei dati cosi come arrivano.
 
 import type {
-  AiPageResponse,
+  AgentsResponse,
+  AiBlockOp,
+  AiDecision,
   ApplyAiResponse,
+  AskResponse,
   Block,
   BlockContent,
   BlockDraft,
   BlockType,
   BlocksResponse,
   ChatEntry,
-  ChatResponse,
   ConceptMapListResponse,
   ConceptMapView,
   CreateBlockResponse,
   CreatePageResponse,
   DeleteBlockResponse,
   DeletePageResponse,
-  NodeChatResponse,
   NodeDescriptionResponse,
   Page,
-  PageChatResponse,
+  PageKind,
   PageTreeResponse,
   PageWithBlocks,
   PermanentDeleteResponse,
+  RagCleanupResponse,
+  RagMemoryListResponse,
   RestorePageResponse,
   ToggleFavoriteResponse,
   UpdateBlockResponse,
   UpdatePageResponse,
-} from './types';
+  WorkStep,
+} from "./types";
 
-const BASE_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:5080').replace(/\/$/, '');
+const BASE_URL = (
+  import.meta.env.VITE_API_URL ?? "http://localhost:5080"
+).replace(/\/$/, "");
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, {
     ...init,
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
   });
   if (!res.ok) {
-    const body = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+    const body = await res
+      .json()
+      .catch(() => ({ error: `HTTP ${res.status}` }));
     throw new Error((body as { error?: string }).error ?? `HTTP ${res.status}`);
   }
   if (res.status === 204) return undefined as T;
@@ -46,27 +54,45 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 const post = <T>(path: string, body?: unknown) =>
-  request<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) });
+  request<T>(path, {
+    method: "POST",
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
 const put = <T>(path: string, body?: unknown) =>
-  request<T>(path, { method: 'PUT', body: body === undefined ? undefined : JSON.stringify(body) });
-const del = <T>(path: string) => request<T>(path, { method: 'DELETE' });
+  request<T>(path, {
+    method: "PUT",
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+const del = <T>(path: string) => request<T>(path, { method: "DELETE" });
 
 // ---- Pagine ----
 
-export const fetchPageTree = () => request<PageTreeResponse>('/api/pages');
-export const fetchPageWithBlocks = (id: string) => request<PageWithBlocks>(`/api/pages/${id}`);
-export const fetchAncestors = (id: string) => request<Page[]>(`/api/pages/${id}/ancestors`);
-export const fetchDeletedPages = () => request<Page[]>('/api/pages/trash');
-export const createPage = (data: { title?: string; parent_id?: string | null; icon?: string | null }) =>
-  post<CreatePageResponse>('/api/pages', data);
+export const fetchPageTree = () => request<PageTreeResponse>("/api/pages");
+export const fetchPageWithBlocks = (id: string) =>
+  request<PageWithBlocks>(`/api/pages/${id}`);
+export const fetchAncestors = (id: string) =>
+  request<Page[]>(`/api/pages/${id}/ancestors`);
+export const fetchDeletedPages = () => request<Page[]>("/api/pages/trash");
+export const createPage = (data: {
+  title?: string;
+  parent_id?: string | null;
+  icon?: string | null;
+  kind?: PageKind;
+}) => post<CreatePageResponse>("/api/pages", data);
 export const updatePage = (
   id: string,
-  data: Partial<Pick<Page, 'title' | 'parent_id' | 'icon' | 'cover' | 'is_favorite'>>,
+  data: Partial<
+    Pick<Page, "title" | "parent_id" | "icon" | "cover" | "is_favorite">
+  >,
 ) => put<UpdatePageResponse>(`/api/pages/${id}`, data);
-export const deletePage = (id: string) => del<DeletePageResponse>(`/api/pages/${id}`);
-export const toggleFavorite = (id: string) => post<ToggleFavoriteResponse>(`/api/pages/${id}/favorite`);
-export const restorePage = (id: string) => post<RestorePageResponse>(`/api/pages/${id}/restore`);
-export const permanentDeletePage = (id: string) => del<PermanentDeleteResponse>(`/api/pages/${id}/permanent`);
+export const deletePage = (id: string) =>
+  del<DeletePageResponse>(`/api/pages/${id}`);
+export const toggleFavorite = (id: string) =>
+  post<ToggleFavoriteResponse>(`/api/pages/${id}/favorite`);
+export const restorePage = (id: string) =>
+  post<RestorePageResponse>(`/api/pages/${id}/restore`);
+export const permanentDeletePage = (id: string) =>
+  del<PermanentDeleteResponse>(`/api/pages/${id}/permanent`);
 
 // ---- Blocchi ----
 
@@ -77,52 +103,180 @@ export const createBlock = (data: {
   text?: string;
   position?: number;
   after_id?: string;
-}) => post<CreateBlockResponse>('/api/blocks', data);
-export const updateBlock = (id: string, data: { content?: BlockContent; type?: BlockType; text?: string; expanded?: boolean }) =>
-  put<UpdateBlockResponse>(`/api/blocks/${id}`, data);
-export const deleteBlock = (id: string) => del<DeleteBlockResponse>(`/api/blocks/${id}`);
-export const reorderBlocks = (pageId: string, activeId: string, overId: string) =>
-  put<BlocksResponse>('/api/blocks/reorder', { page_id: pageId, active_id: activeId, over_id: overId });
-export const insertBlocksBulk = (pageId: string, blocks: BlockDraft[], afterId?: string | null) =>
-  post<BlocksResponse>(`/api/blocks/bulk?pageId=${pageId}`, { blocks, after_id: afterId ?? null });
+}) => post<CreateBlockResponse>("/api/blocks", data);
+export const updateBlock = (
+  id: string,
+  data: {
+    content?: BlockContent;
+    type?: BlockType;
+    text?: string;
+    expanded?: boolean;
+  },
+) => put<UpdateBlockResponse>(`/api/blocks/${id}`, data);
+export const deleteBlock = (id: string) =>
+  del<DeleteBlockResponse>(`/api/blocks/${id}`);
+export const reorderBlocks = (
+  pageId: string,
+  activeId: string,
+  overId: string,
+) =>
+  put<BlocksResponse>("/api/blocks/reorder", {
+    page_id: pageId,
+    active_id: activeId,
+    over_id: overId,
+  });
+export const insertBlocksBulk = (
+  pageId: string,
+  blocks: BlockDraft[],
+  afterId?: string | null,
+) =>
+  post<BlocksResponse>(`/api/blocks/bulk?pageId=${pageId}`, {
+    blocks,
+    after_id: afterId ?? null,
+  });
 export const replaceBlocks = (pageId: string, blocks: BlockDraft[]) =>
   put<BlocksResponse>(`/api/blocks/replace?pageId=${pageId}`, { blocks });
 
-// ---- AI ----
+// ---- Agenti e AI ----
 
-export const callPageAI = (pageId: string, payload: { message: string; action: string; history: ChatEntry[]; language?: string; detailLevel?: string }) =>
-  post<AiPageResponse>(`/api/pages/${pageId}/ai`, payload);
-export const applyAiOps = (pageId: string, blockOps: unknown[], decision?: unknown) =>
-  post<ApplyAiResponse>(`/api/pages/${pageId}/ai/apply`, { block_ops: blockOps, decision });
-export const callInlineAI = (pageId: string, payload: { block_id: string; selected_text: string; action: string; custom_prompt?: string }) =>
-  post<{ text: string }>(`/api/pages/${pageId}/ai/inline`, payload);
-export const callPageChat = (pageId: string, payload: { message: string; history: ChatEntry[]; language?: string; detailLevel?: string; pageTitle?: string }) =>
-  post<PageChatResponse>(`/api/pages/${pageId}/chat`, payload);
-export const callChat = (payload: { question: string; history: ChatEntry[]; language?: string; detailLevel?: string; context?: string }) =>
-  post<ChatResponse>('/api/chat', payload);
+export const fetchAgents = () => request<AgentsResponse>("/api/agents");
+/** Richiesta all'assistente con streaming delle attivita (JEV, agenti, skill) in tempo reale. */
+export async function askAIStream(
+  payload: {
+    message: string;
+    history: ChatEntry[];
+    pageId?: string;
+    language?: string;
+    detailLevel?: string;
+    answeringQuestion?: boolean;
+    memoryId?: number;
+  },
+  onStep: (step: WorkStep) => void,
+): Promise<AskResponse> {
+  const res = await fetch(`${BASE_URL}/api/ai/ask/stream`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const body = await res
+      .json()
+      .catch(() => ({ error: `HTTP ${res.status}` }));
+    throw new Error((body as { error?: string }).error ?? `HTTP ${res.status}`);
+  }
+  if (!res.body) throw new Error("Stream non disponibile");
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let result: AskResponse | null = null;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    let separator = buffer.indexOf("\n\n");
+    while (separator !== -1) {
+      const chunk = buffer.slice(0, separator);
+      buffer = buffer.slice(separator + 2);
+      separator = buffer.indexOf("\n\n");
+
+      let event = "message";
+      let data = "";
+      for (const line of chunk.split("\n")) {
+        if (line.startsWith("event:")) event = line.slice(6).trim();
+        else if (line.startsWith("data:")) data += line.slice(5).trim();
+      }
+      if (!data) continue;
+
+      const parsed = JSON.parse(data);
+      if (event === "step") onStep(parsed as WorkStep);
+      else if (event === "result") result = parsed as AskResponse;
+      else if (event === "error") {
+        throw new Error((parsed as { error?: string }).error ?? "Errore AI");
+      }
+    }
+  }
+
+  if (!result) throw new Error("Risposta AI mancante");
+  return result;
+}
+export const applyAiOps = (
+  pageId: string,
+  blockOps: AiBlockOp[],
+  decision?: AiDecision | null,
+) =>
+  post<ApplyAiResponse>(`/api/pages/${pageId}/ai/apply`, {
+    block_ops: blockOps,
+    decision,
+  });
+export const callInlineAI = (
+  pageId: string,
+  payload: {
+    block_id: string;
+    selected_text: string;
+    action: string;
+    custom_prompt?: string;
+  },
+) => post<{ text: string }>(`/api/pages/${pageId}/ai/inline`, payload);
 
 // ---- Mappe concettuali ----
 
-export const fetchConceptMaps = (language = 'it') =>
-  request<ConceptMapListResponse>(`/api/concept-map/list?language=${encodeURIComponent(language)}`);
-export const deleteConceptMap = (id: number) => del<void>(`/api/concept-map/${id}`);
-export const fetchDeletedConceptMaps = (language = 'it') =>
-  request<ConceptMapListResponse>(`/api/concept-map/trash?language=${encodeURIComponent(language)}`);
-export const restoreConceptMap = (id: number) => post<void>(`/api/concept-map/${id}/restore`);
-export const permanentDeleteConceptMap = (id: number) => del<void>(`/api/concept-map/${id}/permanent`);
+export const fetchConceptMaps = (language = "it") =>
+  request<ConceptMapListResponse>(
+    `/api/concept-map/list?language=${encodeURIComponent(language)}`,
+  );
+export const deleteConceptMap = (id: number) =>
+  del<void>(`/api/concept-map/${id}`);
+export const fetchDeletedConceptMaps = (language = "it") =>
+  request<ConceptMapListResponse>(
+    `/api/concept-map/trash?language=${encodeURIComponent(language)}`,
+  );
+export const restoreConceptMap = (id: number) =>
+  post<void>(`/api/concept-map/${id}/restore`);
+export const permanentDeleteConceptMap = (id: number) =>
+  del<void>(`/api/concept-map/${id}/permanent`);
 export const updateConceptMapTopic = (id: number, topic: string) =>
   put<void>(`/api/concept-map/${id}/topic`, { topic });
 export const toggleConceptMapFavorite = (id: number) =>
   post<{ is_favorite: boolean }>(`/api/concept-map/${id}/favorite`);
-export const generateConceptMap = (payload: { topic: string; topicId?: string | null; language?: string; regenerate?: boolean; layout?: string }) =>
-  post<ConceptMapView>('/api/concept-map', payload);
-export const fetchConceptMapVersion = (conceptMapId: number, topicId: string, language: string) =>
-  request<ConceptMapView>(`/api/concept-map?conceptMapId=${conceptMapId}&topicId=${encodeURIComponent(topicId)}&language=${language}`);
-export const saveConceptMapPositions = (conceptMapId: number, nodes: { id: string; x: number; y: number }[]) =>
-  put<ConceptMapView>('/api/concept-map/positions', { conceptMapId, nodes });
-export const fetchNodeDescription = (payload: { conceptMapId: number; nodeId: string; language?: string; detailLevel?: string; regenerate?: boolean }) =>
-  post<NodeDescriptionResponse>('/api/node-description', payload);
-export const callNodeChat = (payload: { conceptMapId: number; nodeId: string; message: string; history: ChatEntry[]; language?: string; detailLevel?: string }) =>
-  post<NodeChatResponse>('/api/node-chat', payload);
+export const generateConceptMap = (payload: {
+  topic: string;
+  topicId?: string | null;
+  language?: string;
+  regenerate?: boolean;
+  layout?: string;
+}) => post<ConceptMapView>("/api/concept-map", payload);
+export const fetchConceptMapVersion = (
+  conceptMapId: number,
+  topicId: string,
+  language: string,
+) =>
+  request<ConceptMapView>(
+    `/api/concept-map?conceptMapId=${conceptMapId}&topicId=${encodeURIComponent(topicId)}&language=${language}`,
+  );
+export const saveConceptMapPositions = (
+  conceptMapId: number,
+  nodes: { id: string; x: number; y: number }[],
+) => put<ConceptMapView>("/api/concept-map/positions", { conceptMapId, nodes });
+export const fetchNodeDescription = (payload: {
+  conceptMapId: number;
+  nodeId: string;
+  language?: string;
+  detailLevel?: string;
+  regenerate?: boolean;
+}) => post<NodeDescriptionResponse>("/api/node-description", payload);
+
+// ---- Memoria vettoriale ----
+
+export const fetchRagMemory = (sourceType?: string) =>
+  request<RagMemoryListResponse>(
+    `/api/rag/memory${sourceType ? `?sourceType=${encodeURIComponent(sourceType)}` : ""}`,
+  );
+export const deleteRagMemoryItem = (id: number) =>
+  del<void>(`/api/rag/memory/${id}`);
+export const cleanupRagMemory = () =>
+  post<RagCleanupResponse>("/api/rag/memory/cleanup");
 
 export type { Block };

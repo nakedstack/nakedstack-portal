@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode } from "react";
 import {
   CaretRight,
   Code,
@@ -10,11 +10,12 @@ import {
   Minus,
   Quotes,
   TextHOne,
+  Table,
   TextHThree,
   TextHTwo,
   TextT,
-} from '@phosphor-icons/react';
-import type { BlockType } from '@/types';
+} from "@phosphor-icons/react";
+import type { BlockType } from "@/types";
 
 export const BLOCK_ICONS: Record<BlockType, ReactNode> = {
   paragraph: <TextT size={16} />,
@@ -30,4 +31,5 @@ export const BLOCK_ICONS: Record<BlockType, ReactNode> = {
   divider: <Minus size={16} />,
   image: <ImageIcon size={16} />,
   subpage: <FileText size={16} />,
+  table: <Table size={16} />,
 };

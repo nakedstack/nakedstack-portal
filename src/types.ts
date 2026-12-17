@@ -2,19 +2,20 @@
 // Il web non esegue logica: questi tipi descrivono solo cio che il server invia.
 
 export type BlockType =
-  | 'paragraph'
-  | 'heading_1'
-  | 'heading_2'
-  | 'heading_3'
-  | 'bulleted_list_item'
-  | 'numbered_list_item'
-  | 'toggle'
-  | 'code'
-  | 'divider'
-  | 'quote'
-  | 'subpage'
-  | 'callout'
-  | 'image';
+  | "paragraph"
+  | "heading_1"
+  | "heading_2"
+  | "heading_3"
+  | "bulleted_list_item"
+  | "numbered_list_item"
+  | "toggle"
+  | "code"
+  | "divider"
+  | "quote"
+  | "subpage"
+  | "callout"
+  | "image"
+  | "table";
 
 export interface RichTextAnnotations {
   bold: boolean;
@@ -38,6 +39,7 @@ export interface BlockContent {
   icon?: string;
   page_id?: string;
   expanded?: boolean;
+  table?: string[][] | null;
 }
 
 export interface Block {
@@ -52,9 +54,12 @@ export interface Block {
   updatedAt: number;
 }
 
+export type PageKind = "page" | "folder";
+
 export interface Page {
   id: string;
   title: string;
+  kind: PageKind;
   parent_id: string | null;
   icon: string | null;
   cover: string | null;
@@ -144,13 +149,14 @@ export interface BlockDraft {
 }
 
 export interface AiBlockOp {
-  type: 'append' | 'replace_all' | 'insert_after';
+  type: "append" | "replace_all" | "insert_after" | "update_block";
   blocks: BlockDraft[];
   afterId?: string | null;
+  blockId?: string | null;
 }
 
 /** Stato di un blocco nell'anteprima: invariato, aggiunto o modificato dall'AI. */
-export type AiPreviewChange = 'unchanged' | 'added' | 'modified';
+export type AiPreviewChange = "unchanged" | "added" | "modified";
 
 /** Blocco dell'anteprima: contenuto completo e stato rispetto alla pagina attuale. */
 export interface AiPreviewBlock {
@@ -163,29 +169,142 @@ export interface AiPreviewBlock {
 
 /** Anteprima delle modifiche proposte dall'AI: la pagina completa come sara alla fine. */
 export interface AiPreview {
-  action: 'append' | 'rewrite' | 'generate';
+  action: "append" | "rewrite" | "generate";
   title?: string | null;
   blocks: AiPreviewBlock[];
 }
 
 /** Decisione presa da JEV sull'operazione AI da eseguire. */
 export interface AiDecision {
-  action: 'chat' | 'append' | 'rewrite' | 'generate';
+  action: "chat" | "append" | "rewrite" | "generate";
   newPageTitle?: string | null;
   parentPageId?: string | null;
   parentPageTitle?: string | null;
   reason?: string | null;
 }
 
-export interface AiPageResponse {
+/** Descrizione di una skill di un agente. */
+export interface SkillInfo {
+  id: string;
+  name: string;
+  description: string;
+}
+
+/** Descrizione di un agente della biblioteca. */
+export interface AgentInfo {
+  id: string;
+  name: string;
+  role: string;
+  description: string;
+  skills: SkillInfo[];
+}
+
+/** Risposta di GET /api/agents. */
+export interface AgentsResponse {
+  agents: AgentInfo[];
+}
+
+/** Esito di una skill che ha modificato la biblioteca. */
+export interface SkillOutcome {
+  skillId: string;
+  skillName: string;
+  message: string;
+  pageId?: string | null;
+  pageTitle?: string | null;
+  pageKind?: PageKind | null;
+  graphTopicId?: string | null;
+  graphTitle?: string | null;
+  conceptMapId?: number | null;
+  tree?: PageTreeNode[] | null;
+  favorites?: PageTreeNode[] | null;
+}
+
+/** Opzione di risposta a una domanda di chiarimento dell'assistente. */
+export interface AgentQuestionOption {
+  id: string;
+  label: string;
+  description?: string | null;
+}
+
+/** Domanda di chiarimento con opzioni di risposta. */
+export interface AgentQuestion {
+  prompt: string;
+  options: AgentQuestionOption[];
+  allowFreeText: boolean;
+}
+
+/** Pagina esistente collegata alla risposta dell'assistente. */
+export interface RelatedPage {
+  id: string;
+  title: string;
+}
+
+/** Fase del lavoro svolto per una richiesta: JEV, agente, sotto agente o skill. */
+export interface WorkStep {
+  kind: "jev" | "agent" | "subagent" | "skill" | string;
+  id: string;
+  name: string;
+  detail?: string | null;
+  status: string;
+  durationMs: number;
+}
+
+/** Voce della memoria vettoriale mostrata nella pagina di gestione. */
+export interface RagMemoryItem {
+  id: number;
+  sourceType: string;
+  sourceId: string;
+  pageId?: string | null;
+  pageTitle?: string | null;
+  pageDeleted: boolean;
+  title: string;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RagMemoryListResponse {
+  items: RagMemoryItem[];
+  total: number;
+}
+
+export interface RagCleanupResponse {
+  deleted: number;
+}
+
+/** Passaggio di conoscenza recuperato dalla memoria vettoriale. */
+export interface RagChunk {
+  id: number;
+  sourceType: string;
+  sourceId: string;
+  pageId?: string | null;
+  title: string;
+  content: string;
+  score: number;
+  rerankScore?: number | null;
+}
+
+/** Risposta di POST /api/ai/ask. */
+export interface AskResponse {
   reply: string;
+  replyBlocks: RenderNode[];
+  sources: RagChunk[];
+  agentId: string;
+  agentName: string;
+  agentRole: string;
+  needsTopic: boolean;
+  detailLevel: string;
+  intent: string;
+  stored: boolean;
+  question?: AgentQuestion | null;
+  activity: WorkStep[];
+  relatedPage?: RelatedPage | null;
   blockOps: AiBlockOp[];
   hasBlockChanges: boolean;
-  inlineResult?: string | null;
   preview?: AiPreview | null;
-  decidedAction?: string | null;
   decision?: AiDecision | null;
   pageTitle?: string | null;
+  skill?: SkillOutcome | null;
 }
 
 /** Risposta di POST /api/pages/{id}/ai/apply. */
@@ -198,11 +317,18 @@ export interface ApplyAiResponse {
   favorites?: PageTreeNode[] | null;
 }
 
-export type AIAction = 'chat' | 'generate' | 'append' | 'rewrite' | 'rewrite_selection' | 'auto';
-
 export interface ChatEntry {
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   content: string;
+}
+
+/** Messaggio mostrato nella chat, con la traccia delle attivita dell'assistente. */
+export interface ChatMessage extends ChatEntry {
+  activity?: WorkStep[];
+  replyBlocks?: RenderNode[];
+  relatedPage?: RelatedPage | null;
+  agentName?: string;
+  agentRole?: string;
 }
 
 export interface RenderNode {
@@ -212,26 +338,10 @@ export interface RenderNode {
   children?: RenderNode[] | null;
 }
 
-export interface PageChatResponse {
-  reply: string;
-  replyBlocks: RenderNode[];
-}
-
-export interface ChatResponse {
-  question: string;
-  answer: string;
-  answerBlocks: RenderNode[];
-}
-
 export interface NodeDescriptionResponse {
   description: string;
   descriptionBlocks: RenderNode[];
   cached: boolean;
-}
-
-export interface NodeChatResponse {
-  reply: string;
-  replyBlocks: RenderNode[];
 }
 
 export interface NodePosition {
@@ -243,7 +353,7 @@ export interface NodeConnection {
   otherNodeId: string;
   otherNodeLabel: string;
   relation: string;
-  direction: 'incoming' | 'outgoing';
+  direction: "incoming" | "outgoing";
 }
 
 export interface FlowNodeData {
@@ -270,7 +380,7 @@ export interface FlowEdgeData {
   /** Stato di evidenziazione calcolato lato client in base a selezione/hover. */
   highlighted?: boolean;
   highlightColor?: string;
-  highlightStyle?: 'solid' | 'dashed';
+  highlightStyle?: "solid" | "dashed";
   animated?: boolean;
 }
 
@@ -298,6 +408,7 @@ export interface ConceptMapSummary {
   topic: string;
   conceptMapId: number;
   version: number;
+  parentPageId?: string | null;
   is_favorite: boolean;
   created_at: string;
   deleted_at?: string | null;
