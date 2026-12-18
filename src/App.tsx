@@ -6,6 +6,7 @@ import PagesIndex from "./pages/PagesIndex";
 import PageRoute from "./pages/PageRoute";
 import TrashPage from "./pages/TrashPage";
 import MemoryPage from "./pages/MemoryPage";
+import NewPageRoute from "./pages/NewPageRoute";
 const ConceptMapPage = lazy(() => import("./pages/ConceptMapPage"));
 
 export default function App() {
@@ -15,6 +16,7 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/pages" element={<PagesIndex />} />
         <Route path="/pages/:id" element={<PageRoute />} />
+        <Route path="/new" element={<NewPageRoute />} />
         <Route
           path="/maps/:topicId"
           element={

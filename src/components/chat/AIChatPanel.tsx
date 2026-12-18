@@ -6,17 +6,27 @@ import {
   type FormEvent,
 } from "react";
 import { useNavigate } from "react-router-dom";
-import { PaperPlaneRight, Sparkle } from "@phosphor-icons/react";
+import { ChatText, PaperPlaneRight, Sparkle } from "@phosphor-icons/react";
 import { useAssistant } from "@/lib/assistant-context";
 import { RenderTree } from "@/components/rendering/RenderTree";
 import { ActivityTrace } from "./ActivityTrace";
 import { AiTriggerButton } from "./AiTriggerButton";
-import { Button, Chip, Drawer, Input } from "@/components/ui";
+import { QuestionOptions } from "./QuestionOptions";
+import { Button, Drawer, Input, cn } from "@/components/ui";
 
 const MSG_BASE =
   "max-w-[85%] whitespace-pre-wrap break-words rounded-lg px-3 py-2 text-[0.85rem] leading-relaxed";
 const MSG_MARKDOWN =
   "max-w-[85%] break-words rounded-lg px-3 py-2 text-[0.85rem] leading-relaxed";
+
+/** Ripulisce i marcatori markdown dalla risposta in streaming, come fa il backend a fine risposta. */
+function cleanStreamingReply(text: string): string {
+  const display = text.split("---RELATED---")[0];
+  return display
+    .replace(/\[\[(.+?)\]\]/g, "$1")
+    .replace(/\*\*/g, "")
+    .replace(/`([^`]+)`/g, "$1");
+}
 
 /**
  * Pannello AI globale: conosce la pagina aperta e lascia decidere a JEV l'agente da usare.
@@ -31,7 +41,10 @@ export function AIChatPanel() {
     pageTitle,
     agents,
     history,
+    tabs,
+    switchConversation,
     liveActivity,
+    streamingReply,
     isLoading,
     agentName,
     agentRole,
@@ -39,7 +52,7 @@ export function AIChatPanel() {
     question,
     preview,
     send,
-    answerQuestion,
+    answerQuestionSelection,
   } = useAssistant();
 
   const navigate = useNavigate();
@@ -49,7 +62,7 @@ export function AIChatPanel() {
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [history, isLoading]);
+  }, [history, isLoading, streamingReply]);
 
   useEffect(() => {
     if (isOpen) inputRef.current?.focus();
@@ -67,6 +80,7 @@ export function AIChatPanel() {
   );
 
   const hasPageContext = Boolean(pageId && pageTitle);
+  const hasOptions = Boolean(question && question.options.length > 0);
   const canType = !question || question.allowFreeText;
 
   const placeholder = question
@@ -105,32 +119,55 @@ export function AIChatPanel() {
           </span>
         }
         footer={
-          <form className="flex items-center gap-2" onSubmit={handleSubmit}>
-            <Input
-              ref={inputRef}
-              type="text"
-              placeholder={placeholder}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              disabled={isLoading || !canType}
-              autoComplete="off"
-              aria-label={placeholder}
-              className="h-11"
-              tone="dark"
-            />
-            <Button
-              type="submit"
-              variant="primaryOnDark"
-              size="iconLg"
-              disabled={isLoading || !input.trim()}
-              aria-label="Invia"
-            >
-              <PaperPlaneRight size={16} weight="duotone" />
-            </Button>
-          </form>
+          hasOptions ? null : (
+            <form className="flex items-center gap-2" onSubmit={handleSubmit}>
+              <Input
+                ref={inputRef}
+                type="text"
+                placeholder={placeholder}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                disabled={isLoading || !canType}
+                autoComplete="off"
+                aria-label={placeholder}
+                className="h-11"
+                tone="dark"
+              />
+              <Button
+                type="submit"
+                variant="primaryOnDark"
+                size="iconLg"
+                disabled={isLoading || !input.trim()}
+                aria-label="Invia"
+              >
+                <PaperPlaneRight size={16} weight="duotone" />
+              </Button>
+            </form>
+          )
         }
       >
         <div className="flex flex-1 flex-col gap-2 px-4 py-3">
+          {tabs.length > 0 && (
+            <div className="sticky top-0 z-10 -mx-4 -mt-3 mb-1 flex items-center gap-1 overflow-x-auto border-b border-white/10 bg-ink/95 px-4 py-2 backdrop-blur">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => switchConversation(tab)}
+                  title={tab.title}
+                  className={cn(
+                    "inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[0.75rem] font-medium transition-colors",
+                    tab.active
+                      ? "border-white/15 bg-white/10 text-white"
+                      : "border-transparent text-white/55 hover:bg-white/[0.06] hover:text-white",
+                  )}
+                >
+                  <ChatText size={12} />
+                  <span className="max-w-[140px] truncate">{tab.title}</span>
+                </button>
+              ))}
+            </div>
+          )}
           {history.length === 0 && !isLoading && (
             <div className="flex flex-col gap-3 px-2 py-3">
               <p className="m-0 text-center text-[0.82rem] leading-relaxed text-white/60">
@@ -202,31 +239,33 @@ export function AIChatPanel() {
               </div>
             );
           })}
-          {question && !isLoading && question.options.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 self-start">
-              {question.options.map((option) => (
-                <Chip
-                  key={option.id}
-                  variant="dark"
-                  size="sm"
-                  title={option.description ?? undefined}
-                  onClick={() => void answerQuestion(option)}
-                >
-                  {option.label}
-                </Chip>
-              ))}
-            </div>
+          {question && question.options.length > 0 && !isLoading && (
+            <QuestionOptions
+              question={question}
+              disabled={isLoading}
+              onSubmit={(labels, otherText) =>
+                void answerQuestionSelection(labels, otherText)
+              }
+            />
           )}
           {isLoading && (
             <div className="flex flex-col gap-1.5">
               {liveActivity.length > 0 && (
                 <ActivityTrace steps={liveActivity} live />
               )}
-              <div
-                className={`${MSG_BASE} self-start bg-white/10 italic text-white/60`}
-              >
-                Elaborando…
-              </div>
+              {streamingReply ? (
+                <div
+                  className={`${MSG_BASE} self-start bg-white/10 text-white`}
+                >
+                  {cleanStreamingReply(streamingReply)}
+                </div>
+              ) : (
+                <div
+                  className={`${MSG_BASE} self-start bg-white/10 italic text-white/60`}
+                >
+                  Elaborando…
+                </div>
+              )}
             </div>
           )}
           <div ref={endRef} />

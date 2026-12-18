@@ -14,6 +14,7 @@ import {
   DotsThree,
   FileText,
   Folder,
+  House,
   Plus,
   Trash,
   TreeStructure,
@@ -80,9 +81,8 @@ export function Sidebar() {
     return () => document.removeEventListener("mousedown", handleOutside);
   }, [menuOpen]);
 
-  async function handleNewPage() {
-    const { page } = await createPage({ title: "Nuova pagina" });
-    navigate(`/pages/${page.id}`);
+  function handleNewPage() {
+    navigate("/new");
   }
 
   async function handleNewFolder() {
@@ -115,6 +115,16 @@ export function Sidebar() {
         <WorkspaceHeader />
 
         <nav className="sidebar__nav">
+          <section className="sidebar__section">
+            <MenuItem
+              variant="dark"
+              icon={<House size={14} />}
+              label="Home"
+              className="px-3 py-2"
+              onClick={() => navigate("/pages")}
+            />
+          </section>
+
           {favorites.length > 0 && (
             <section className="sidebar__section">
               <div className="sidebar__section-title">Preferiti</div>
@@ -346,6 +356,13 @@ export function Sidebar() {
         </nav>
 
         <div className="sidebar__bottom">
+          <MenuItem
+            variant="dark"
+            icon={<Plus size={14} />}
+            label="Nuova pagina"
+            className="px-3 py-2"
+            onClick={handleNewPage}
+          />
           <MenuItem
             variant="dark"
             icon={<Brain size={14} />}

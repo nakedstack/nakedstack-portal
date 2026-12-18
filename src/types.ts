@@ -56,10 +56,113 @@ export interface Block {
 
 export type PageKind = "page" | "folder";
 
+/** Profilo di una pagina o cartella: sintesi, tag, temi, argomenti, toni, riflessioni e altri tratti utili a JEV. */
+export interface ContentProfile {
+  summary: string;
+  tags: string[];
+  themes: string[];
+  topics: string[];
+  keywords: string[];
+  synonyms: string[];
+  entities: string[];
+  contentTypes: string[];
+  tones: string[];
+  reflections: string[];
+  questions: string[];
+  openQuestions: string[];
+  prerequisites: string[];
+  relatedTopics: string[];
+  useCases: string[];
+  examples: string[];
+  risks: string[];
+  nextSteps: string[];
+  sources: string[];
+  placementHints: string[];
+  notBelongsHere: string[];
+  audience: string;
+  difficulty: string;
+  language: string;
+  maturity: string;
+  keyConcepts: string[];
+  glossary: string[];
+  commonMisconceptions: string[];
+  bestPractices: string[];
+  antiPatterns: string[];
+  comparisons: string[];
+  history: string[];
+  standards: string[];
+  tools: string[];
+  technologies: string[];
+  languages: string[];
+  frameworks: string[];
+  libraries: string[];
+  commands: string[];
+  formulas: string[];
+  codeSnippets: string[];
+  dataStructures: string[];
+  algorithms: string[];
+  patterns: string[];
+  architectures: string[];
+  security: string[];
+  performance: string[];
+  testing: string[];
+  deployment: string[];
+  troubleshooting: string[];
+  faq: string[];
+  checklists: string[];
+  decisionCriteria: string[];
+  tradeoffs: string[];
+  limitations: string[];
+  alternatives: string[];
+  dependencies: string[];
+  compatibility: string[];
+  versions: string[];
+  licenses: string[];
+  costs: string[];
+  complexity: string[];
+  learningPath: string[];
+  exercises: string[];
+  projects: string[];
+  references: string[];
+  aliases: string[];
+  abbreviations: string[];
+  acronyms: string[];
+  metrics: string[];
+  benchmarks: string[];
+  counterExamples: string[];
+  analogies: string[];
+  quotes: string[];
+  openProblems: string[];
+  researchDirections: string[];
+  ethics: string[];
+  regulations: string[];
+  accessibility: string[];
+  scalability: string[];
+  reliability: string[];
+  observability: string[];
+  maintainability: string[];
+  usability: string[];
+  interoperability: string[];
+  portability: string[];
+  extensibility: string[];
+  modularity: string[];
+  reusability: string[];
+  testability: string[];
+  documentation: string[];
+  community: string[];
+  ecosystem: string[];
+  stability: string[];
+  popularity: string[];
+  adoption: string[];
+  learningCurve: string[];
+  signature: string;
+}
+
 export interface Page {
   id: string;
   title: string;
   kind: PageKind;
+  profile?: ContentProfile | null;
   parent_id: string | null;
   icon: string | null;
   cover: string | null;
@@ -155,8 +258,8 @@ export interface AiBlockOp {
   blockId?: string | null;
 }
 
-/** Stato di un blocco nell'anteprima: invariato, aggiunto o modificato dall'AI. */
-export type AiPreviewChange = "unchanged" | "added" | "modified";
+/** Stato di un blocco nell'anteprima: invariato, aggiunto, modificato o rimosso dall'AI. */
+export type AiPreviewChange = "unchanged" | "added" | "modified" | "removed";
 
 /** Blocco dell'anteprima: contenuto completo e stato rispetto alla pagina attuale. */
 export interface AiPreviewBlock {
@@ -165,6 +268,8 @@ export interface AiPreviewBlock {
   content: BlockContent;
   text: string;
   change: AiPreviewChange;
+  oldContent?: BlockContent | null;
+  oldText?: string | null;
 }
 
 /** Anteprima delle modifiche proposte dall'AI: la pagina completa come sara alla fine. */
@@ -174,9 +279,49 @@ export interface AiPreview {
   blocks: AiPreviewBlock[];
 }
 
+/** Evento di streaming strutturato dei blocchi generati dall'AI. */
+export interface BlockStreamEvent {
+  kind: string;
+  delta?: string | null;
+  title?: string | null;
+  pageId?: string | null;
+  action?: string | null;
+  opIndex: number;
+  blockIndex: number;
+  opType?: string | null;
+  afterId?: string | null;
+  blockId?: string | null;
+  blockType?: string | null;
+  row?: number;
+  col?: number;
+}
+
+/** Blocco in corso di generazione durante lo streaming strutturato. */
+export interface StreamingBlockState {
+  opIndex: number;
+  blockIndex: number;
+  opType: string;
+  afterId?: string | null;
+  blockId?: string | null;
+  type: BlockType;
+  text: string;
+  table?: string[][];
+  done: boolean;
+}
+
+/** Anteprima in streaming dei blocchi generati dall'AI. */
+export interface StreamingPreviewState {
+  pageId: string | null;
+  action: string;
+  title: string;
+  hideTitle?: boolean;
+  blocks: StreamingBlockState[];
+}
+
 /** Decisione presa da JEV sull'operazione AI da eseguire. */
 export interface AiDecision {
   action: "chat" | "append" | "rewrite" | "generate";
+  integrationAction?: string | null;
   newPageTitle?: string | null;
   parentPageId?: string | null;
   parentPageTitle?: string | null;
@@ -217,6 +362,8 @@ export interface SkillOutcome {
   conceptMapId?: number | null;
   tree?: PageTreeNode[] | null;
   favorites?: PageTreeNode[] | null;
+  blocks?: Block[] | null;
+  isEmpty?: boolean;
 }
 
 /** Opzione di risposta a una domanda di chiarimento dell'assistente. */
@@ -259,6 +406,7 @@ export interface RagMemoryItem {
   pageDeleted: boolean;
   title: string;
   content: string;
+  contentBlocks: RenderNode[];
   createdAt: string;
   updatedAt: string;
 }

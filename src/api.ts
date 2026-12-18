@@ -10,6 +10,7 @@ import type {
   Block,
   BlockContent,
   BlockDraft,
+  BlockStreamEvent,
   BlockType,
   BlocksResponse,
   ChatEntry,
@@ -19,6 +20,7 @@ import type {
   CreatePageResponse,
   DeleteBlockResponse,
   DeletePageResponse,
+  ContentProfile,
   NodeDescriptionResponse,
   Page,
   PageKind,
@@ -72,6 +74,8 @@ export const fetchPageWithBlocks = (id: string) =>
   request<PageWithBlocks>(`/api/pages/${id}`);
 export const fetchAncestors = (id: string) =>
   request<Page[]>(`/api/pages/${id}/ancestors`);
+export const fetchContentProfile = (id: string) =>
+  request<ContentProfile>(`/api/pages/${id}/profile`);
 export const fetchDeletedPages = () => request<Page[]>("/api/pages/trash");
 export const createPage = (data: {
   title?: string;
@@ -140,36 +144,17 @@ export const replaceBlocks = (pageId: string, blocks: BlockDraft[]) =>
 // ---- Agenti e AI ----
 
 export const fetchAgents = () => request<AgentsResponse>("/api/agents");
-/** Richiesta all'assistente con streaming delle attivita (JEV, agenti, skill) in tempo reale. */
-export async function askAIStream(
-  payload: {
-    message: string;
-    history: ChatEntry[];
-    pageId?: string;
-    language?: string;
-    detailLevel?: string;
-    answeringQuestion?: boolean;
-    memoryId?: number;
-  },
-  onStep: (step: WorkStep) => void,
-): Promise<AskResponse> {
-  const res = await fetch(`${BASE_URL}/api/ai/ask/stream`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) {
-    const body = await res
-      .json()
-      .catch(() => ({ error: `HTTP ${res.status}` }));
-    throw new Error((body as { error?: string }).error ?? `HTTP ${res.status}`);
-  }
+
+/** Legge uno stream SSE e invoca il callback per ogni evento completo. */
+async function consumeSse(
+  res: Response,
+  onEvent: (event: string, data: unknown) => void,
+): Promise<void> {
   if (!res.body) throw new Error("Stream non disponibile");
 
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
-  let result: AskResponse | null = null;
 
   while (true) {
     const { done, value } = await reader.read();
@@ -189,15 +174,49 @@ export async function askAIStream(
         else if (line.startsWith("data:")) data += line.slice(5).trim();
       }
       if (!data) continue;
-
-      const parsed = JSON.parse(data);
-      if (event === "step") onStep(parsed as WorkStep);
-      else if (event === "result") result = parsed as AskResponse;
-      else if (event === "error") {
-        throw new Error((parsed as { error?: string }).error ?? "Errore AI");
-      }
+      onEvent(event, JSON.parse(data));
     }
   }
+}
+
+/** Richiesta all'assistente con streaming delle attivita (JEV, agenti, skill) in tempo reale. */
+export async function askAIStream(
+  payload: {
+    message: string;
+    history: ChatEntry[];
+    pageId?: string;
+    language?: string;
+    detailLevel?: string;
+    answeringQuestion?: boolean;
+    memoryId?: number;
+  },
+  onStep: (step: WorkStep) => void,
+  onToken?: (delta: string) => void,
+  onBlock?: (event: BlockStreamEvent) => void,
+): Promise<AskResponse> {
+  const res = await fetch(`${BASE_URL}/api/ai/ask/stream`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const body = await res
+      .json()
+      .catch(() => ({ error: `HTTP ${res.status}` }));
+    throw new Error((body as { error?: string }).error ?? `HTTP ${res.status}`);
+  }
+
+  let result: AskResponse | null = null;
+  await consumeSse(res, (event, data) => {
+    if (event === "step") onStep(data as WorkStep);
+    else if (event === "token")
+      onToken?.((data as { delta?: string }).delta ?? "");
+    else if (event === "block") onBlock?.(data as BlockStreamEvent);
+    else if (event === "result") result = data as AskResponse;
+    else if (event === "error") {
+      throw new Error((data as { error?: string }).error ?? "Errore AI");
+    }
+  });
 
   if (!result) throw new Error("Risposta AI mancante");
   return result;
@@ -211,7 +230,8 @@ export const applyAiOps = (
     block_ops: blockOps,
     decision,
   });
-export const callInlineAI = (
+/** Rielaborazione inline in streaming: notifica i frammenti di testo e restituisce il testo finale. */
+export async function callInlineAIStream(
   pageId: string,
   payload: {
     block_id: string;
@@ -219,7 +239,32 @@ export const callInlineAI = (
     action: string;
     custom_prompt?: string;
   },
-) => post<{ text: string }>(`/api/pages/${pageId}/ai/inline`, payload);
+  onDelta: (delta: string) => void,
+): Promise<{ text: string }> {
+  const res = await fetch(`${BASE_URL}/api/pages/${pageId}/ai/inline/stream`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const body = await res
+      .json()
+      .catch(() => ({ error: `HTTP ${res.status}` }));
+    throw new Error((body as { error?: string }).error ?? `HTTP ${res.status}`);
+  }
+
+  let result: { text: string } | null = null;
+  await consumeSse(res, (event, data) => {
+    if (event === "token") onDelta((data as { delta?: string }).delta ?? "");
+    else if (event === "result") result = data as { text: string };
+    else if (event === "error") {
+      throw new Error((data as { error?: string }).error ?? "Errore AI");
+    }
+  });
+
+  if (!result) throw new Error("Risposta AI mancante");
+  return result;
+}
 
 // ---- Mappe concettuali ----
 

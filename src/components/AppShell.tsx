@@ -13,7 +13,11 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const isHome = pathname === "/";
   const isPages = pathname.startsWith("/pages") || pathname.startsWith("/maps");
   const isFullEditor =
-    isPages || pathname === "/trash" || pathname === "/memory";
+    isPages ||
+    pathname === "/trash" ||
+    pathname === "/memory" ||
+    pathname === "/new";
+  const showAiPanel = pathname !== "/trash" && pathname !== "/memory";
 
   if (isHome) {
     return <>{children}</>;
@@ -30,7 +34,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
         )}
         {isFullEditor ? children : <div className="content">{children}</div>}
       </main>
-      <AIChatPanel />
+      {showAiPanel && <AIChatPanel />}
     </>
   );
 }
