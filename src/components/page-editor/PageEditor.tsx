@@ -186,8 +186,11 @@ export function PageEditor({ pageId }: Props) {
 
   function handleEditorClick(e: React.MouseEvent<HTMLDivElement>) {
     const target = e.target as HTMLElement;
-    // Il click a fine trascinamento su piu blocchi non e un clic nello spazio vuoto.
+    // Il click a fine trascinamento (anche dentro un solo blocco, ma rilasciato fuori)
+    // non e un clic nello spazio vuoto: spostare il focus azzererebbe la selezione.
     if (crossSelection.selection) return;
+    const nativeSel = window.getSelection();
+    if (nativeSel && !nativeSel.isCollapsed) return;
     if (
       target.closest("[contenteditable]") ||
       target.closest("button") ||

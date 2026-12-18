@@ -1,9 +1,16 @@
-// Permette di selezionare testo tra blocchi contentEditable diversi.
-// La selezione nativa del browser si ferma al singolo editing host: durante il
-// trascinamento calcoliamo la selezione tra il punto iniziale e quello corrente,
-// la evidenziamo con la CSS Custom Highlight API e la esponiamo alla toolbar inline.
+// Selezione del testo nell'editor.
+// - Tra blocchi contentEditable diversi: la selezione nativa del browser si ferma al
+//   singolo editing host, quindi durante il trascinamento calcoliamo la selezione tra
+//   il punto iniziale e quello corrente e la esponiamo alla toolbar inline.
+// - Dentro un singolo blocco: la selezione nativa resta quella del browser.
+// In entrambi i casi la parte visibile e un overlay di rettangoli arrotondati; la
+// selezione nativa e nascosta via CSS dentro gli elementi modificabili.
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  createSelectionOverlay,
+  type SelectionOverlay,
+} from "@/lib/selection-overlay";
 import {
   closestBlockId,
   closestEditable,
@@ -11,14 +18,9 @@ import {
   type TextSelection,
 } from "./useTextSelection";
 
-const HIGHLIGHT_NAME = "cross-block-selection";
-// Attributo sul contenitore: nasconde la selezione nativa mentre ne e attiva una su piu blocchi.
-const ACTIVE_ATTRIBUTE = "data-cross-selecting";
-
-type HighlightRegistry = {
-  set: (name: string, highlight: unknown) => void;
-  delete: (name: string) => void;
-};
+// Attributo sul contenitore: abilita lo stile che nasconde la selezione nativa negli
+// elementi modificabili, perche la selezione visibile e disegnata dall'overlay.
+const OVERLAY_ATTRIBUTE = "data-selection-overlay";
 
 function caretRangeFromPoint(x: number, y: number): Range | null {
   const doc = document as Document & {
@@ -40,19 +42,6 @@ function caretRangeFromPoint(x: number, y: number): Range | null {
   return null;
 }
 
-function getHighlightRegistry(): HighlightRegistry | null {
-  const css = CSS as unknown as { highlights?: HighlightRegistry };
-  return css.highlights ?? null;
-}
-
-function createHighlight(range: Range): unknown | null {
-  const ctor = (
-    window as unknown as { Highlight?: new (...ranges: Range[]) => unknown }
-  ).Highlight;
-  if (!ctor) return null;
-  return new ctor(range);
-}
-
 export interface CrossBlockSelectionState {
   selection: TextSelection | null;
   clear: () => void;
@@ -65,18 +54,21 @@ export function useCrossBlockSelection(
 ): CrossBlockSelectionState {
   const [selection, setSelection] = useState<TextSelection | null>(null);
   const selectedTextRef = useRef<string | null>(null);
+  const overlayRef = useRef<SelectionOverlay | null>(null);
 
   const clear = useCallback(() => {
     selectedTextRef.current = null;
     setSelection(null);
-    getHighlightRegistry()?.delete(HIGHLIGHT_NAME);
-    container?.removeAttribute(ACTIVE_ATTRIBUTE);
+    overlayRef.current?.hide();
     window.getSelection()?.removeAllRanges();
   }, [container]);
 
   useEffect(() => {
     if (!container) return;
     const root = container;
+    const overlay = createSelectionOverlay();
+    overlayRef.current = overlay;
+    root.setAttribute(OVERLAY_ATTRIBUTE, "");
 
     let anchor: { node: Node; offset: number; blockId: string } | null = null;
     // Punto sotto il mouse nell'ultimo movimento valido: li va messo il cursore al rilascio.
@@ -84,8 +76,29 @@ export function useCrossBlockSelection(
 
     function clearHighlight() {
       selectedTextRef.current = null;
-      root.removeAttribute(ACTIVE_ATTRIBUTE);
-      getHighlightRegistry()?.delete(HIGHLIGHT_NAME);
+      overlay.hide();
+    }
+
+    // Disegna la selezione nativa (dentro un solo blocco) con lo stesso overlay.
+    // Se e attiva una selezione su piu blocchi, quella nativa e solo un residuo: si ignora.
+    function syncNativeSelection() {
+      if (selectedTextRef.current) return;
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
+        overlay.hide();
+        return;
+      }
+      const range = sel.getRangeAt(0);
+      const editable = closestEditable(range.startContainer);
+      if (
+        !editable ||
+        !root.contains(editable) ||
+        editable !== closestEditable(range.endContainer)
+      ) {
+        overlay.hide();
+        return;
+      }
+      overlay.show(range.cloneRange());
     }
 
     function handleMouseDown(e: MouseEvent) {
@@ -116,6 +129,7 @@ export function useCrossBlockSelection(
         focusPoint = null;
         clearHighlight();
         setSelection(null);
+        syncNativeSelection();
         return;
       }
 
@@ -155,11 +169,8 @@ export function useCrossBlockSelection(
       if (!text) return;
 
       const rect = range.getBoundingClientRect();
-      const registry = getHighlightRegistry();
-      const highlight = createHighlight(range);
-      if (registry && highlight) registry.set(HIGHLIGHT_NAME, highlight);
+      overlay.show(range);
       selectedTextRef.current = range.toString();
-      root.setAttribute(ACTIVE_ATTRIBUTE, "");
       focusPoint = { node: focus.startContainer, offset: focus.startOffset };
 
       e.preventDefault();
@@ -213,13 +224,18 @@ export function useCrossBlockSelection(
     document.addEventListener("mouseup", handleMouseUp);
     document.addEventListener("mousedown", handleDocumentMouseDown);
     document.addEventListener("copy", handleCopy);
+    document.addEventListener("selectionchange", syncNativeSelection);
     return () => {
       root.removeEventListener("mousedown", handleMouseDown);
       document.removeEventListener("mousemove", handleMouseMove);
       document.removeEventListener("mouseup", handleMouseUp);
       document.removeEventListener("mousedown", handleDocumentMouseDown);
       document.removeEventListener("copy", handleCopy);
+      document.removeEventListener("selectionchange", syncNativeSelection);
+      root.removeAttribute(OVERLAY_ATTRIBUTE);
       clearHighlight();
+      overlay.destroy();
+      overlayRef.current = null;
     };
   }, [container]);
 
