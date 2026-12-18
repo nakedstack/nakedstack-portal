@@ -2,7 +2,6 @@ import { useState, useEffect, type RefObject } from "react";
 
 export interface TextSelection {
   text: string;
-  blockId: string | null;
   startBlockId: string | null;
   endBlockId: string | null;
   startOffset: number;
@@ -49,6 +48,22 @@ export function offsetWithin(
   return range.toString().length;
 }
 
+function isToolbarEvent(e: Event): boolean {
+  return e
+    .composedPath()
+    .some(
+      (node) =>
+        node instanceof Element && node.classList.contains("selection-toolbar"),
+    );
+}
+
+function isToolbarFocused(): boolean {
+  const active = document.activeElement;
+  return (
+    active instanceof Element && active.closest(".selection-toolbar") !== null
+  );
+}
+
 export function useTextSelection(
   containerRef: RefObject<HTMLElement | null>,
 ): TextSelection | null {
@@ -56,8 +71,9 @@ export function useTextSelection(
 
   useEffect(() => {
     function handleMouseUp(e: MouseEvent) {
-      const target = e.target as HTMLElement;
-      if (target.closest(".selection-toolbar")) return;
+      // Il focus sull'input della toolbar azzera la selezione del browser:
+      // ignoriamo il mouseup finche l'utente sta usando la toolbar.
+      if (isToolbarEvent(e) || isToolbarFocused()) return;
 
       const sel = window.getSelection();
       if (!sel || sel.isCollapsed || sel.toString().trim() === "") {
@@ -89,7 +105,6 @@ export function useTextSelection(
 
       setSelection({
         text: sel.toString().trim(),
-        blockId: startBlockId,
         startBlockId,
         endBlockId,
         startOffset,
@@ -99,8 +114,7 @@ export function useTextSelection(
     }
 
     function handleMouseDown(e: MouseEvent) {
-      const target = e.target as HTMLElement;
-      if (target.closest(".selection-toolbar")) return;
+      if (isToolbarEvent(e)) return;
       setSelection(null);
     }
 

@@ -1,4 +1,10 @@
-import { useState, useRef, useEffect, type FormEvent } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+  type FormEvent,
+} from "react";
 import {
   MagicWand,
   TextAlignLeft,
@@ -61,9 +67,23 @@ export function SelectionToolbar({
     isLoading && Boolean(pendingText),
   );
 
-  useEffect(() => {
-    if (showAsk) inputRef.current?.focus();
-  }, [showAsk]);
+  useLayoutEffect(() => {
+    if (!showAsk) return;
+    const input = inputRef.current;
+    if (!input) return;
+    input.focus();
+    // Il focus sull'input azzera la selezione del browser: la ripristiniamo
+    // per mantenere evidenziato il testo su cui si sta chiedendo.
+    const sel = window.getSelection();
+    if (sel) {
+      try {
+        sel.removeAllRanges();
+        sel.addRange(selection.range.cloneRange());
+      } catch {
+        // La selezione potrebbe non essere piu valida dopo un aggiornamento della pagina.
+      }
+    }
+  }, [showAsk, selection.range]);
 
   useEffect(() => {
     setShowAsk(false);
@@ -88,7 +108,11 @@ export function SelectionToolbar({
         left: position?.left ?? 0,
         visibility: position ? undefined : "hidden",
       }}
-      onMouseDown={(e) => e.preventDefault()}
+      onMouseDown={(e) => {
+        // L'input deve poter ricevere click e spostamento del cursore.
+        if ((e.target as HTMLElement).closest("input")) return;
+        e.preventDefault();
+      }}
     >
       {!isLoading && !pendingText && !showAsk && (
         <div className="selection-toolbar__row">

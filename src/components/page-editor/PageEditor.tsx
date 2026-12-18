@@ -62,11 +62,6 @@ export function PageEditor({ pageId }: Props) {
   const focusTarget = (location.state as { focus?: "title" | "block" } | null)
     ?.focus;
   const editorRef = useRef<HTMLDivElement | null>(null);
-  const [editorEl, setEditorEl] = useState<HTMLDivElement | null>(null);
-  const setEditorNode = useCallback((el: HTMLDivElement | null) => {
-    editorRef.current = el;
-    setEditorEl(el);
-  }, []);
   const lastAppliedNonce = useRef(0);
   const [contentProfile, setContentProfile] = useState<ContentProfile | null>(
     null,
@@ -162,9 +157,8 @@ export function PageEditor({ pageId }: Props) {
     [blocks, applyBlocks],
   );
 
-  const crossSelection = useCrossBlockSelection(editorEl);
-  const nativeSelection = useTextSelection(editorRef);
-  const textSelection = crossSelection.selection ?? nativeSelection;
+  useCrossBlockSelection(editorRef);
+  const textSelection = useTextSelection(editorRef);
   const inlineAI = useInlineAI({ pageId, onApply: applySelectionResult });
 
   const didAutoFocus = useRef(false);
@@ -188,7 +182,6 @@ export function PageEditor({ pageId }: Props) {
     const target = e.target as HTMLElement;
     // Il click a fine trascinamento (anche dentro un solo blocco, ma rilasciato fuori)
     // non e un clic nello spazio vuoto: spostare il focus azzererebbe la selezione.
-    if (crossSelection.selection) return;
     const nativeSel = window.getSelection();
     if (nativeSel && !nativeSel.isCollapsed) return;
     if (
@@ -242,7 +235,7 @@ export function PageEditor({ pageId }: Props) {
   return (
     <>
       <PageLayout
-        ref={setEditorNode}
+        ref={editorRef}
         onClick={handleEditorClick}
         bottom={isEmpty ? "compact" : "default"}
       >
@@ -319,14 +312,8 @@ export function PageEditor({ pageId }: Props) {
           onAction={(action, prompt) => {
             inlineAI.request(textSelection, action, prompt);
           }}
-          onApply={() => {
-            inlineAI.apply();
-            crossSelection.clear();
-          }}
-          onDiscard={() => {
-            inlineAI.discard();
-            crossSelection.clear();
-          }}
+          onApply={() => inlineAI.apply()}
+          onDiscard={() => inlineAI.discard()}
         />
       )}
     </>

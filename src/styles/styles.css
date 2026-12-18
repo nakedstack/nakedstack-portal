@@ -190,23 +190,6 @@
         margin: 2rem 0;
     }
 
-    /* Selezione testo: tinta chiara del blu identita con testo scuro,
-       leggibile sia su superfici chiare sia su superfici scure. */
-    ::selection {
-        background: color-mix(in srgb, var(--blue) 35%, #ffffff);
-        color: var(--ink);
-    }
-
-    /* Nell'editor la selezione visibile e disegnata da selection-overlay
-       (angoli arrotondati e padding): quella nativa degli elementi
-       modificabili va nascosta, anche nel blocco di partenza di una
-       selezione su piu blocchi. */
-    [data-selection-overlay] [contenteditable]::selection,
-    [data-selection-overlay] [contenteditable] *::selection {
-        background: transparent;
-        color: currentcolor;
-    }
-
     button:focus-visible,
     a:focus-visible,
     input:focus-visible,
