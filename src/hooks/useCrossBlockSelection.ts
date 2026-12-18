@@ -168,7 +168,6 @@ export function useCrossBlockSelection(
       const text = range.toString().trim();
       if (!text) return;
 
-      const rect = range.getBoundingClientRect();
       overlay.show(range);
       selectedTextRef.current = range.toString();
       focusPoint = { node: focus.startContainer, offset: focus.startOffset };
@@ -181,11 +180,7 @@ export function useCrossBlockSelection(
         endBlockId,
         startOffset: startOffsetInBlock,
         endOffset: endOffsetInBlock,
-        top: rect.top,
-        bottom: rect.bottom,
-        left: rect.left,
-        right: rect.right,
-        width: rect.width,
+        range: range.cloneRange(),
       });
     }
 

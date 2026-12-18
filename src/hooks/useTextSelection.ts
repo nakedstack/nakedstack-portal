@@ -7,11 +7,9 @@ export interface TextSelection {
   endBlockId: string | null;
   startOffset: number;
   endOffset: number;
-  top: number;
-  bottom: number;
-  left: number;
-  right: number;
-  width: number;
+  // Range della selezione: serve a ricalcolare la posizione della toolbar
+  // quando la pagina scorre o cambia dimensione.
+  range: Range;
 }
 
 export function closestEditable(node: Node | null): HTMLElement | null {
@@ -89,7 +87,6 @@ export function useTextSelection(
         ? offsetWithin(endEditable, range.endContainer, range.endOffset)
         : 0;
 
-      const rect = range.getBoundingClientRect();
       setSelection({
         text: sel.toString().trim(),
         blockId: startBlockId,
@@ -97,11 +94,7 @@ export function useTextSelection(
         endBlockId,
         startOffset,
         endOffset,
-        top: rect.top,
-        bottom: rect.bottom,
-        left: rect.left,
-        right: rect.right,
-        width: rect.width,
+        range: range.cloneRange(),
       });
     }
 

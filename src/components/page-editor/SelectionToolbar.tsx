@@ -9,6 +9,7 @@ import {
 } from "@phosphor-icons/react";
 import type { InlineAction } from "@/hooks/useInlineAI";
 import type { TextSelection } from "@/hooks/useTextSelection";
+import { useSelectionToolbarPosition } from "@/hooks/useSelectionToolbarPosition";
 import { useWordReveal } from "@/hooks/useWordReveal";
 
 interface Props {
@@ -42,20 +43,6 @@ const QUICK_ACTIONS: {
   },
 ];
 
-function computePosition(sel: TextSelection): { top: number; left: number } {
-  const TOOLBAR_H = 44;
-  const MARGIN = 8;
-  const above = sel.top - TOOLBAR_H - MARGIN;
-  const below = above < 10;
-  return {
-    top: below ? sel.bottom + MARGIN : above,
-    left: Math.max(
-      10,
-      Math.min(sel.left + sel.width / 2, window.innerWidth - 10),
-    ),
-  };
-}
-
 export function SelectionToolbar({
   selection,
   isLoading,
@@ -67,6 +54,8 @@ export function SelectionToolbar({
   const [showAsk, setShowAsk] = useState(false);
   const [askValue, setAskValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const position = useSelectionToolbarPosition(selection, toolbarRef);
   const revealedPending = useWordReveal(
     pendingText ?? "",
     isLoading && Boolean(pendingText),
@@ -90,12 +79,15 @@ export function SelectionToolbar({
     setAskValue("");
   }
 
-  const { top, left } = computePosition(selection);
-
   return (
     <div
+      ref={toolbarRef}
       className="selection-toolbar"
-      style={{ top, left }}
+      style={{
+        top: position?.top ?? 0,
+        left: position?.left ?? 0,
+        visibility: position ? undefined : "hidden",
+      }}
       onMouseDown={(e) => e.preventDefault()}
     >
       {!isLoading && !pendingText && !showAsk && (
